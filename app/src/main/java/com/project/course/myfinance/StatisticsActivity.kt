@@ -42,6 +42,7 @@ import kotlin.math.max
 import android.content.Intent
 import android.widget.ImageButton
 import android.app.DatePickerDialog
+import androidx.appcompat.app.AlertDialog
 
 class StatisticsActivity : BaseNetworkActivity() {
     private val db = FirebaseFirestore.getInstance()
@@ -79,12 +80,21 @@ class StatisticsActivity : BaseNetworkActivity() {
     private lateinit var progressBar: ProgressBar
     private var currentUsdRate: Double = 0.0
     private var currentEurRate: Double = 0.0
-
     private lateinit var btnPeriodCustomDate: Button
     private lateinit var tvReportBalance: TextView
     private var selectedCustomDateMillis: Long? = null
     private var isRecordedBalanceVisible = false
     private var recordedBalance = 0.0
+    private lateinit var btnPeriodSalary: Button
+    private lateinit var cardSalaryCycle: CardView
+    private lateinit var tvSalaryCycleSubtitle: TextView
+    private lateinit var btnSalaryHistory: TextView
+    private lateinit var tvSalaryReceivedAmount: TextView
+    private lateinit var tvSalarySpentAmount: TextView
+    private lateinit var tvSalaryDiffStatus: TextView
+    private lateinit var viewSalaryProgressFill: View
+    private lateinit var viewSalaryProgressEmpty: View
+    private var selectedSalaryTransactionId: String? = null
 
     private data class PeriodReportData(
         val transactions: List<Transaction>,
@@ -139,6 +149,15 @@ class StatisticsActivity : BaseNetworkActivity() {
 
         btnPeriodToday = findViewById(R.id.btnPeriodToday)
         btnPeriodYesterday = findViewById(R.id.btnPeriodYesterday)
+        btnPeriodSalary = findViewById(R.id.btnPeriodSalary)
+        cardSalaryCycle = findViewById(R.id.cardSalaryCycle)
+        tvSalaryCycleSubtitle = findViewById(R.id.tvSalaryCycleSubtitle)
+        btnSalaryHistory = findViewById(R.id.btnSalaryHistory)
+        tvSalaryReceivedAmount = findViewById(R.id.tvSalaryReceivedAmount)
+        tvSalarySpentAmount = findViewById(R.id.tvSalarySpentAmount)
+        tvSalaryDiffStatus = findViewById(R.id.tvSalaryDiffStatus)
+        viewSalaryProgressFill = findViewById(R.id.viewSalaryProgressFill)
+        viewSalaryProgressEmpty = findViewById(R.id.viewSalaryProgressEmpty)
         btnPeriod7Days = findViewById(R.id.btnPeriod7Days)
         btnPeriod30Days = findViewById(R.id.btnPeriod30Days)
         btnPeriodMonth = findViewById(R.id.btnPeriodMonth)
@@ -190,6 +209,7 @@ class StatisticsActivity : BaseNetworkActivity() {
         val periodMap = mapOf(
             "today" to btnPeriodToday,
             "yesterday" to btnPeriodYesterday,
+            "salary" to btnPeriodSalary,
             "7d" to btnPeriod7Days,
             "30d" to btnPeriod30Days,
             "month" to btnPeriodMonth,
@@ -199,7 +219,19 @@ class StatisticsActivity : BaseNetworkActivity() {
 
         periodMap.forEach { (periodKey, button) ->
             button.setOnClickListener {
-                if (selectedPeriod != periodKey) {
+                if (periodKey == "salary" && getSalaryTransactions().isEmpty()) {
+                    Toast.makeText(
+                        this,
+                        "Транзакцій із категорією «Зарплата» ще немає",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    return@setOnClickListener
+                }
+
+                if (selectedPeriod != periodKey || periodKey == "salary") {
+                    if (periodKey != "salary") {
+                        selectedSalaryTransactionId = null
+                    }
                     selectedPeriod = periodKey
                     selectedCustomDateMillis = null
                     btnPeriodCustomDate.text = "Обрати дату"
@@ -210,7 +242,12 @@ class StatisticsActivity : BaseNetworkActivity() {
         }
 
         btnPeriodCustomDate.setOnClickListener {
+            selectedSalaryTransactionId = null
             showCustomDatePicker(periodMap)
+        }
+
+        btnSalaryHistory.setOnClickListener {
+            showSalaryHistoryDialog(periodMap)
         }
 
         updatePeriodButtonStyles(periodMap)
@@ -226,21 +263,22 @@ class StatisticsActivity : BaseNetworkActivity() {
         val month = calendar.get(Calendar.MONTH)
         val day = calendar.get(Calendar.DAY_OF_MONTH)
 
-        val datePickerDialog = DatePickerDialog(this, { _, selectedYear, selectedMonth, selectedDay ->
-            val chosenCal = Calendar.getInstance(kyivTz).apply {
-                set(selectedYear, selectedMonth, selectedDay, 0, 0, 0)
-                set(Calendar.MILLISECOND, 0)
-            }
-            selectedCustomDateMillis = chosenCal.timeInMillis
-            selectedPeriod = "custom_date"
+        val datePickerDialog =
+            DatePickerDialog(this, { _, selectedYear, selectedMonth, selectedDay ->
+                val chosenCal = Calendar.getInstance(kyivTz).apply {
+                    set(selectedYear, selectedMonth, selectedDay, 0, 0, 0)
+                    set(Calendar.MILLISECOND, 0)
+                }
+                selectedCustomDateMillis = chosenCal.timeInMillis
+                selectedPeriod = "custom_date"
 
-            val btnFormatter = SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()).apply {
-                timeZone = kyivTz
-            }
-            btnPeriodCustomDate.text = btnFormatter.format(chosenCal.time)
-            updatePeriodButtonStyles(periodMap)
-            refreshPeriodAnalytics()
-        }, year, month, day)
+                val btnFormatter = SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()).apply {
+                    timeZone = kyivTz
+                }
+                btnPeriodCustomDate.text = btnFormatter.format(chosenCal.time)
+                updatePeriodButtonStyles(periodMap)
+                refreshPeriodAnalytics()
+            }, year, month, day)
 
         datePickerDialog.datePicker.maxDate = System.currentTimeMillis()
         datePickerDialog.show()
@@ -409,6 +447,40 @@ class StatisticsActivity : BaseNetworkActivity() {
                 PeriodReportData(filtered, 1, endOfDay)
             }
 
+            "salary" -> {
+                val salaryList = getSalaryTransactions()
+                val targetSalary = salaryList.find { it.id == selectedSalaryTransactionId }
+                    ?: salaryList.firstOrNull()
+
+                if (targetSalary == null) {
+                    tvReportPeriodTitle.text = "З останньої ЗП"
+                    PeriodReportData(emptyList(), 1, now)
+                } else {
+                    val nextSalary = salaryList
+                        .filter { it.date > targetSalary.date }
+                        .minByOrNull { it.date }
+                    val endMillis = nextSalary?.let { it.date - 1L } ?: now
+
+                    val shortDateFmt = SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()).apply {
+                        timeZone = kyivTz
+                    }
+                    val startLabel = shortDateFmt.format(Date(targetSalary.date))
+                    tvReportPeriodTitle.text = if (nextSalary == null) {
+                        "Із ЗП від $startLabel"
+                    } else {
+                        "Цикл ЗП: $startLabel – ${shortDateFmt.format(Date(endMillis))}"
+                    }
+
+                    val filtered =
+                        allTransactions.filter { it.date in targetSalary.date..endMillis }
+                    val daysSpan = max(
+                        1,
+                        ((endMillis - targetSalary.date) / (24L * 60 * 60 * 1000)).toInt() + 1
+                    )
+                    PeriodReportData(filtered, daysSpan, endMillis)
+                }
+            }
+
             "7d" -> {
                 tvReportPeriodTitle.text = "Звіт за останні 7 днів"
                 val start = now - 7L * 24 * 60 * 60 * 1000
@@ -503,6 +575,7 @@ class StatisticsActivity : BaseNetworkActivity() {
 
         tvReportAvgDaily.text = String.format(Locale.US, "%.2f ₴", avgDailyExpense)
 
+        updateSalaryCycleCard()
         buildSmartInsight(filtered, totalIncome, totalExpense, netResult)
         buildPieSection(
             transactions = filtered,
@@ -557,6 +630,32 @@ class StatisticsActivity : BaseNetworkActivity() {
             ""
         }
 
+        val periodSalaries = transactions.filter {
+            it.type == "income" && it.category.equals("Зарплата", ignoreCase = true)
+        }
+        val allSalaries = allTransactions.filter {
+            it.type == "income" && it.category.equals("Зарплата", ignoreCase = true)
+        }
+
+        val maxSalary = (periodSalaries.ifEmpty { allSalaries })
+            .sortedByDescending { it.date }
+            .maxByOrNull { it.amount }
+
+        val topSalarySuffix = if (maxSalary != null) {
+            val dateFormatter = SimpleDateFormat("dd.MM.yyyy", Locale("uk", "UA")).apply {
+                timeZone = kyivTz
+            }
+            val dateStr = dateFormatter.format(Date(maxSalary.date))
+            val label = if (periodSalaries.isNotEmpty()) {
+                "Найбільша ЗП"
+            } else {
+                "Найбільша ЗП (за весь час)"
+            }
+            String.format(Locale.US, "\n%s: +%.2f ₴ (%s).", label, maxSalary.amount, dateStr)
+        } else {
+            ""
+        }
+
         if (netResult >= 0) {
             val savingsRate =
                 if (totalIncome > 0) ((netResult / totalIncome) * 100).toInt() else 100
@@ -564,19 +663,21 @@ class StatisticsActivity : BaseNetworkActivity() {
             ivTrendArrow.setColorFilter(ContextCompat.getColor(this, R.color.dark_green))
             tvTrendText.text = String.format(
                 Locale.US,
-                "Профіцит +%.2f ₴ (збережено %d%% доходу).%s",
+                "Профіцит +%.2f ₴ (збережено %d%% доходу).%s%s",
                 netResult,
                 savingsRate,
-                topCatSuffix
+                topCatSuffix,
+                topSalarySuffix
             )
         } else {
             ivTrendArrow.setImageResource(R.drawable.ic_arrow_down_flat)
             ivTrendArrow.setColorFilter(ContextCompat.getColor(this, R.color.dark_red))
             tvTrendText.text = String.format(
                 Locale.US,
-                "Витрати перевищують доходи на %.2f ₴.%s",
+                "Витрати перевищують доходи на %.2f ₴.%s%s",
                 abs(netResult),
-                topCatSuffix
+                topCatSuffix,
+                topSalarySuffix
             )
         }
     }
@@ -899,5 +1000,173 @@ class StatisticsActivity : BaseNetworkActivity() {
 
         yearlyBarChart.invalidate()
         yearlyBarChart.animateY(700)
+    }
+
+    private fun getSalaryTransactions(): List<Transaction> {
+        return allTransactions
+            .filter {
+                it.type == "income" && it.category.trim().equals("Зарплата", ignoreCase = true)
+            }
+            .sortedByDescending { it.date }
+    }
+
+    private fun updateSalaryCycleCard() {
+        val salaryList = getSalaryTransactions()
+        if (salaryList.isEmpty()) {
+            cardSalaryCycle.visibility = View.GONE
+            return
+        }
+
+        val targetSalary =
+            salaryList.find { it.id == selectedSalaryTransactionId } ?: salaryList.first()
+        val nextSalary = salaryList
+            .filter { it.date > targetSalary.date }
+            .minByOrNull { it.date }
+
+        val now = System.currentTimeMillis()
+        val endMillis = nextSalary?.let { it.date - 1L } ?: now
+        val cycleTransactions = allTransactions.filter { it.date in targetSalary.date..endMillis }
+
+        val salaryReceived = cycleTransactions
+            .filter {
+                it.type == "income" && it.category.trim().equals("Зарплата", ignoreCase = true)
+            }
+            .sumOf { it.amount }
+        val otherIncome = cycleTransactions
+            .filter {
+                it.type == "income" && !it.category.trim().equals("Зарплата", ignoreCase = true)
+            }
+            .sumOf { it.amount }
+        val totalCycleIncome = salaryReceived + otherIncome
+        val spentSinceSalary = cycleTransactions
+            .filter { it.type == "expense" }
+            .sumOf { it.amount }
+
+        val daysElapsed =
+            max(1, ((endMillis - targetSalary.date) / (24L * 60 * 60 * 1000)).toInt() + 1)
+        val dateTimeFmt = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).apply {
+            timeZone = kyivTz
+        }
+        val shortDateFmt = SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()).apply {
+            timeZone = kyivTz
+        }
+
+        cardSalaryCycle.visibility = View.VISIBLE
+        btnSalaryHistory.text = if (salaryList.size > 1) {
+            "Історія (${salaryList.size})"
+        } else {
+            "Деталі"
+        }
+
+        tvSalaryCycleSubtitle.text = if (nextSalary == null) {
+            "Отримано ${dateTimeFmt.format(Date(targetSalary.date))} • минуло $daysElapsed дн."
+        } else {
+            "Період ${shortDateFmt.format(Date(targetSalary.date))} – ${
+                shortDateFmt.format(
+                    Date(
+                        endMillis
+                    )
+                )
+            } ($daysElapsed дн.)"
+        }
+
+        tvSalaryReceivedAmount.text = if (otherIncome > 0.0) {
+            String.format(Locale.US, "+ %.2f ₴ (+%.0f інше)", salaryReceived, otherIncome)
+        } else {
+            String.format(Locale.US, "+ %.2f ₴", salaryReceived)
+        }
+        tvSalarySpentAmount.text = String.format(Locale.US, "- %.2f ₴", spentSinceSalary)
+
+        val diff = totalCycleIncome - spentSinceSalary
+        val spentPercentOfSalary =
+            if (salaryReceived > 0.0) (spentSinceSalary / salaryReceived) * 100.0 else 0.0
+
+        if (diff >= 0.0) {
+            tvSalaryDiffStatus.text = String.format(
+                Locale.US,
+                "Отримано більше на +%.2f ₴ (витрачено %.1f%% від ЗП)",
+                diff,
+                spentPercentOfSalary
+            )
+            tvSalaryDiffStatus.setTextColor(ContextCompat.getColor(this, R.color.dark_green))
+        } else {
+            tvSalaryDiffStatus.text = String.format(
+                Locale.US,
+                "Витрачено більше на -%.2f ₴ (%.1f%% від ЗП)",
+                abs(diff),
+                spentPercentOfSalary
+            )
+            tvSalaryDiffStatus.setTextColor(ContextCompat.getColor(this, R.color.dark_red))
+        }
+
+        val barColor = when {
+            spentPercentOfSalary > 100.0 -> ContextCompat.getColor(this, R.color.dark_red)
+            spentPercentOfSalary >= 80.0 -> Color.parseColor("#EF6C00")
+            else -> ContextCompat.getColor(this, R.color.dark_green)
+        }
+
+        val density = resources.displayMetrics.density
+        val fillFraction = (spentPercentOfSalary / 100.0).toFloat().coerceIn(0.02f, 1f)
+        val emptyFraction = (1f - fillFraction).coerceAtLeast(0f)
+
+        viewSalaryProgressFill.layoutParams =
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, fillFraction)
+        viewSalaryProgressFill.background = GradientDrawable().apply {
+            cornerRadius = 8 * density
+            setColor(barColor)
+        }
+        viewSalaryProgressEmpty.layoutParams =
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, emptyFraction)
+    }
+
+    private fun showSalaryHistoryDialog(periodMap: Map<String, Button>) {
+        val salaryList = getSalaryTransactions()
+        if (salaryList.isEmpty()) return
+
+        val dateTimeFmt = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).apply {
+            timeZone = kyivTz
+        }
+        val shortDateFmt = SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()).apply {
+            timeZone = kyivTz
+        }
+        val now = System.currentTimeMillis()
+
+        val items = salaryList.mapIndexed { index, salaryTx ->
+            val nextSalary = if (index > 0) salaryList[index - 1] else null
+            val endMillis = nextSalary?.let { it.date - 1L } ?: now
+            val cycleTx = allTransactions.filter { it.date in salaryTx.date..endMillis }
+
+            val incomeSum = cycleTx.filter { it.type == "income" }.sumOf { it.amount }
+            val expenseSum = cycleTx.filter { it.type == "expense" }.sumOf { it.amount }
+            val diff = incomeSum - expenseSum
+            val periodEndLabel =
+                if (nextSalary == null) "сьогодні" else shortDateFmt.format(Date(endMillis))
+            val sign = if (diff >= 0) "+" else "-"
+
+            String.format(
+                Locale.US,
+                "%s → %s\nЗП: +%.2f ₴ | Витрати: -%.2f ₴\nПідсумок: %s%.2f ₴",
+                dateTimeFmt.format(Date(salaryTx.date)),
+                periodEndLabel,
+                salaryTx.amount,
+                expenseSum,
+                sign,
+                abs(diff)
+            )
+        }.toTypedArray()
+
+        AlertDialog.Builder(this)
+            .setTitle("Усі зарплатні цикли")
+            .setItems(items) { dialog, which ->
+                selectedSalaryTransactionId = salaryList[which].id
+                selectedPeriod = "salary"
+                selectedCustomDateMillis = null
+                btnPeriodCustomDate.text = "Обрати дату"
+                updatePeriodButtonStyles(periodMap)
+                refreshPeriodAnalytics()
+                dialog.dismiss()
+            }
+            .setNegativeButton("Закрити", null)
+            .show()
     }
 }

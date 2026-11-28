@@ -490,6 +490,23 @@ object AppUpdateManager {
             )
         }
 
+        val maxPreviewChars = 160
+        val cleanChangelog = release.translatedChangelog.trim()
+        val isCollapsible = cleanChangelog.length > maxPreviewChars
+        var isExpanded = false
+
+        val headerText = "\uD83D\uDD14 Доступна нова версія ${release.versionName}."
+        val fullMessageText = if (cleanChangelog.isNotBlank()) {
+            "$headerText\n\nЩо нового:\n$cleanChangelog"
+        } else {
+            headerText
+        }
+        val collapsedMessageText = if (isCollapsible) {
+            "$headerText\n\nЩо нового:\n${formatCollapsedText(cleanChangelog, maxPreviewChars)}"
+        } else {
+            fullMessageText
+        }
+
         val scrollView = ScrollView(activity).apply {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -497,20 +514,53 @@ object AppUpdateManager {
             )
         }
 
-        val messageText = buildString {
-            append("\uD83D\uDD14 Доступна нова версія ${release.versionName}.")
-            if (release.translatedChangelog.isNotBlank()) {
-                append("\n\nЩо нового:\n${release.translatedChangelog}")
-            }
-        }
-
         val tvMessage = TextView(activity).apply {
-            text = messageText
+            text = collapsedMessageText
             textSize = 15f
             setTextColor(ContextCompat.getColor(activity, R.color.text_primary))
         }
         scrollView.addView(tvMessage)
         container.addView(scrollView)
+
+        if (isCollapsible) {
+            val tvToggleChangelog = TextView(activity).apply {
+                text = "Показати більше ▾"
+                textSize = 13.5f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(ContextCompat.getColor(activity, R.color.text_muted))
+                setPadding(0, (6 * density).toInt(), (8 * density).toInt(), (4 * density).toInt())
+                isClickable = true
+                isFocusable = true
+
+                val outValue = android.util.TypedValue()
+                activity.theme.resolveAttribute(
+                    android.R.attr.selectableItemBackground,
+                    outValue,
+                    true
+                )
+                setBackgroundResource(outValue.resourceId)
+
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    topMargin = (4 * density).toInt()
+                }
+
+                setOnClickListener {
+                    isExpanded = !isExpanded
+                    if (isExpanded) {
+                        tvMessage.text = fullMessageText
+                        text = "Показати менше ▴"
+                    } else {
+                        tvMessage.text = collapsedMessageText
+                        text = "Показати більше ▾"
+                        scrollView.scrollTo(0, 0)
+                    }
+                }
+            }
+            container.addView(tvToggleChangelog)
+        }
 
         val cbDontShowAgain = CheckBox(activity).apply {
             text = "Більше не показувати"
@@ -525,7 +575,7 @@ object AppUpdateManager {
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply {
-                topMargin = (12 * density).toInt()
+                topMargin = (10 * density).toInt()
                 marginStart = (-6 * density).toInt()
             }
         }
@@ -548,6 +598,15 @@ object AppUpdateManager {
                 }
             }
             .show()
+    }
+
+    private fun formatCollapsedText(text: String, maxChars: Int = 160): String {
+        val trimmed = text.trim()
+        if (trimmed.length <= maxChars) return trimmed
+        val slice = trimmed.substring(0, maxChars)
+        val lastSpace = slice.lastIndexOfAny(charArrayOf(' ', '\n'))
+        val cutIndex = if (lastSpace > maxChars / 2) lastSpace else maxChars
+        return trimmed.substring(0, cutIndex).trimEnd() + "..."
     }
 
     private fun downloadAndInstall(activity: Activity, release: ReleaseInfo) {

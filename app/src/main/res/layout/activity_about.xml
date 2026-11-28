@@ -54,6 +54,7 @@
             android:orientation="vertical"
             android:paddingTop="4dp">
 
+            <!-- HERO КАРТКА -->
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -100,12 +101,13 @@
                         android:layout_marginTop="12dp"
                         android:gravity="center"
                         android:lineSpacingExtra="2dp"
-                        android:text="Персональний фінансовий застосунок для швидкого обліку доходів і витрат, детальної візуальної аналітики, роботи з курсами валют НБУ та безпечного хмарного зберігання даних."
+                        android:text="Персональний фінансовий застосунок нового покоління для швидкого обліку доходів і витрат, детальної візуальної аналітики з контролем зарплатних циклів, роботи з курсами НБУ, автоматичного резервного копіювання та безпечного хмарного зберігання даних."
                         android:textColor="#E8F5E9"
                         android:textSize="14sp" />
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
 
+            <!-- 1. ОБЛІК ТРАНЗАКЦІЙ ТА ГОЛОВНИЙ ЕКРАН -->
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -133,7 +135,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="14dp"
-                        android:text="• Доходи, витрати та категорії"
+                        android:text="• Доходи, витрати та розумні категорії"
                         android:textColor="@color/dark_green"
                         android:textSize="15sp"
                         android:textStyle="bold" />
@@ -143,7 +145,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
                         android:lineSpacingExtra="2dp"
-                        android:text="15 вбудованих категорій (Кава, Продукти, Зарплата, Дім, Аптека, Техніка тощо) з автоматичними емодзі та адаптивними кольоровими бейджами. Підтримуються швидкі теги в один дотик, створення власних категорій через пункт «Інше» та текстові коментарі."
+                        android:text="15 вбудованих категорій (Кава, Продукти, Зарплата, Надходження, Витрати, Борг, Повернення, Дім, Аптека, Техніка, Краса та здоров'я, Одяг, Ресторан, Кав'ярня, Подарунки) з автоматичними емодзі та адаптивними кольоровими бейджами. Підтримуються швидкі теги в один дотик, створення власних категорій через пункт «Інше» та текстові коментарі."
                         android:textColor="@color/text_secondary"
                         android:textSize="14sp" />
 
@@ -156,7 +158,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="• Хронологія, денні підсумки та історичний баланс"
+                        android:text="• Інтерактивна картка балансу та приватність (••••• ₴)"
                         android:textColor="@color/dark_green"
                         android:textSize="15sp"
                         android:textStyle="bold" />
@@ -166,7 +168,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
                         android:lineSpacingExtra="2dp"
-                        android:text="Операції автоматично групуються за датами з поступовим підвантаженням історії для плавної роботи. У заголовку кожного дня відображається сума надходжень (+), витрат (-) і залишок балансу на кінець дня."
+                        android:text="Головна картка з анімованим фоном відображає поточний курс USD та EUR від НБУ та загальний баланс. Для захисту приватності суми балансу на головному екрані та в аналітиці за замовчуванням приховані маскою «••••• ₴» і відкриваються одним натисканням."
                         android:textColor="@color/text_secondary"
                         android:textSize="14sp" />
 
@@ -179,7 +181,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="• Приватність сум (••••• ₴)"
+                        android:text="• Хронологія, пошук, фільтри та швидка навігація"
                         android:textColor="@color/dark_green"
                         android:textSize="15sp"
                         android:textStyle="bold" />
@@ -189,35 +191,13 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
                         android:lineSpacingExtra="2dp"
-                        android:text="Загальний баланс на головній картці та історичні баланси біля дат за замовчуванням приховані. Натисніть на маску «••••• ₴», щоб миттєво показати або сховати цифри."
-                        android:textColor="@color/text_secondary"
-                        android:textSize="14sp" />
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:layout_marginVertical="12dp"
-                        android:background="@color/divider_color" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="• Пошук, фільтрація та швидка навігація"
-                        android:textColor="@color/dark_green"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:lineSpacingExtra="2dp"
-                        android:text="Миттєвий пошук за категорією, коментарем або сумою. Фільтри за типом операції, категорією, конкретною датою в календарі, сортування (нові, старі або без коментарів) і скидання в один клік. Стрілки на нижній панелі дозволяють швидко перейти на початок або в кінець історії."
+                        android:text="Операції автоматично групуються за датами з поступовим підвантаженням історії для плавної роботи навіть із сотнями записів. Доступні миттєвий пошук (за категорією, коментарем або сумою), висувна панель фільтрів за типом, категорією, конкретною датою в календарі, сортуванням («Нові», «Старі», «Без коментарів»), швидкий стрибок на початок чи в кінець списку (↑↓) та скидання в один клік."
                         android:textColor="@color/text_secondary"
                         android:textSize="14sp" />
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
 
+            <!-- 2. РЕДАГУВАННЯ, СВАЙПИ ТА БЕЗПЕЧНЕ ВИДАЛЕННЯ -->
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -236,7 +216,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Редагування, свайпи та безпечне видалення"
+                        android:text="Редагування, жести та безпечне видалення"
                         android:textColor="@color/text_primary"
                         android:textSize="18sp"
                         android:textStyle="bold" />
@@ -246,7 +226,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
                         android:lineSpacingExtra="3dp"
-                        android:text="• Детальний перегляд (Bottom Sheet) — коротке натискання на транзакцію відкриває картку з типом, сумою, категорією, датою й часом, повним коментарем та кнопками редагування й видалення."
+                        android:text="• Детальний перегляд (Bottom Sheet) — коротке натискання на транзакцію відкриває картку з типом, сумою, категорією, точною датою й часом, повним коментарем та кнопками редагування й видалення."
                         android:textColor="@color/text_secondary"
                         android:textSize="14sp" />
 
@@ -255,7 +235,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
                         android:lineSpacingExtra="3dp"
-                        android:text="• Свайп вправо — проведіть картку праворуч (зелений індикатор), щоб швидко перейти до редагування суми, типу, категорії чи коментаря."
+                        android:text="• Свайп вправо — проведіть картку праворуч (зелений індикатор), щоб миттєво відкрити редагування суми, типу, категорії чи коментаря."
                         android:textColor="@color/text_secondary"
                         android:textSize="14sp" />
 
@@ -264,7 +244,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
                         android:lineSpacingExtra="3dp"
-                        android:text="• Свайп вліво та скасування (Undo) — проведіть картку ліворуч (червоний індикатор) для видалення. Після підтвердження з'являється плаваюча панель із 5-секундним таймером і кнопкою «Відмінити», щоб повернути видалені записи до остаточного збереження."
+                        android:text="• Свайп вліво та скасування (Undo) — проведіть картку ліворуч (червоний індикатор) для видалення. Після підтвердження з'являється плаваюча панель із круговим 5-секундним таймером і кнопкою «Відмінити», щоб миттєво повернути видалені записи до остаточного збереження."
                         android:textColor="@color/text_secondary"
                         android:textSize="14sp" />
 
@@ -279,6 +259,7 @@
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
 
+            <!-- 3. АНАЛІТИКА, КОНТРОЛЬ ЗАРПЛАТИ ТА ВІЗУАЛЬНІ ЗВІТИ -->
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -297,7 +278,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Аналітика та візуальні звіти"
+                        android:text="Аналітика, контроль зарплати та візуальні звіти"
                         android:textColor="@color/text_primary"
                         android:textSize="18sp"
                         android:textStyle="bold" />
@@ -307,7 +288,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
                         android:lineSpacingExtra="3dp"
-                        android:text="• Звіти за 7 періодів — миттєве перемикання аналітики між сьогоднішнім днем, вчорашнім днем, 7 днями, 30 днями, поточним місяцем, поточним роком або всім часом."
+                        android:text="• Звіти за 8 періодів та будь-яку дату — перемикання аналітики між сьогоднішнім днем, вчорашнім днем, періодом від останньої зарплати, 7 днями, 30 днями, поточним місяцем, роком, усім часом або довільно обраною датою в календарі."
                         android:textColor="@color/text_secondary"
                         android:textSize="14sp" />
 
@@ -316,7 +297,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
                         android:lineSpacingExtra="3dp"
-                        android:text="• Ключові метрики та інсайти — автоматичний підрахунок доходів, витрат, чистого результату (профіцит або дефіцит), середніх витрат на день, відсотка заощаджень та визначення найбільшої статті витрат."
+                        android:text="• Контроль витрат із зарплати — автоматичне визначення моменту останнього надходження «Зарплата» (навіть при різних датах виплат), підрахунок суми витрат від моменту зарахування, шкала використаного відсотка, контроль співвідношення доходів і витрат та історія всіх попередніх зарплатних циклів."
                         android:textColor="@color/text_secondary"
                         android:textSize="14sp" />
 
@@ -325,7 +306,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
                         android:lineSpacingExtra="3dp"
-                        android:text="• Інтерактивні діаграми — кільцеві діаграми (PieChart) витрат і доходів із прогрес-барами відсотків по кожній категорії (натискання на рядок підсвічує сектор на діаграмі)."
+                        android:text="• Історичний баланс та ключові метрики — відображення зафіксованого балансу на кінець обраного дня чи періоду (з приховуванням за маскою «••••• ₴»), підрахунок чистого результату (профіцит або дефіцит), середніх витрат на день і визначення найбільшої категорії витрат."
                         android:textColor="@color/text_secondary"
                         android:textSize="14sp" />
 
@@ -334,12 +315,13 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
                         android:lineSpacingExtra="3dp"
-                        android:text="• Графіки динаміки — порівняльні стовпчикові діаграми по днях та за 12 місяців обраного року з перемиканням років і деталізацією сум при натисканні на стовпчик."
+                        android:text="• Інтерактивні діаграми динаміки — кільцеві діаграми (PieChart) витрат і доходів із прогрес-барами по категоріях, а також порівняльні стовпчикові діаграми по днях та за 12 місяців обраного року з перемиканням років."
                         android:textColor="@color/text_secondary"
                         android:textSize="14sp" />
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
 
+            <!-- 4. КУРСИ НБУ ТА КОНВЕРТЕР ВАЛЮТ -->
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -368,7 +350,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
                         android:lineSpacingExtra="3dp"
-                        android:text="• Офіційний курс у реальному часі — актуальні котирування USD та EUR від Національного банку України відображаються безпосередньо на головній картці балансу."
+                        android:text="• Офіційний курс у реальному часі — актуальні котирування USD та EUR від Національного банку України відображаються безпосередньо на головній картці балансу та у верхній панелі аналітики."
                         android:textColor="@color/text_secondary"
                         android:textSize="14sp" />
 
@@ -392,6 +374,7 @@
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
 
+            <!-- 5. ПРОФІЛЬ, АВАТАРКА ТА РЕЗЕРВНІ КОПІЇ -->
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -410,7 +393,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Профіль, аватарка та бекапи"
+                        android:text="Профіль, резервні копії та інтеграція файлів"
                         android:textColor="@color/text_primary"
                         android:textSize="18sp"
                         android:textStyle="bold" />
@@ -438,7 +421,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
                         android:lineSpacingExtra="3dp"
-                        android:text="• Експорт, імпорт та надсилання — збереження резервної копії у CSV (UTF-8 BOM для Excel) або JSON, імпорт записів із файлу, а також швидке надсилання файлу у месенджери чи на пошту в один дотик."
+                        android:text="• Автосинхронізація CSV та JSON — локальні файли резервних копій оновлюються автоматично після кожної зміни транзакцій. Підтримується перейменування файлів довгим затисканням, збереження у пам'ять чи Google Диск (UTF-8 BOM для Excel) та миттєве надсилання через месенджери чи пошту."
                         android:textColor="@color/text_secondary"
                         android:textSize="14sp" />
 
@@ -447,12 +430,22 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
                         android:lineSpacingExtra="3dp"
-                        android:text="• Повне видалення даних — можливість вийти з облікового запису або назавжди видалити акаунт разом з усіма транзакціями після перевірки безпеки."
+                        android:text="• Прямий імпорт із зовнішніх програм — натисніть на файл .csv або .json у Telegram, пошті чи файловому менеджері та оберіть «Відкрити у MyFinances» або «Поділитися» для швидкого пакетного імпорту записів."
+                        android:textColor="@color/text_secondary"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:lineSpacingExtra="3dp"
+                        android:text="• Повне видалення даних — можливість вийти з облікового запису або назавжди видалити акаунт разом з усіма транзакціями після підтвердження особи."
                         android:textColor="@color/text_secondary"
                         android:textSize="14sp" />
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
 
+            <!-- 6. БЕЗПЕКА, ТЕМИ, АВТООНОВЛЕННЯ ТА СТАБІЛЬНІСТЬ -->
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -471,7 +464,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Безпека, теми та стабільність"
+                        android:text="Безпека, теми, автооновлення та стабільність"
                         android:textColor="@color/text_primary"
                         android:textSize="18sp"
                         android:textStyle="bold" />
@@ -499,7 +492,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
                         android:lineSpacingExtra="3dp"
-                        android:text="• Світла, темна та системна теми — перемикання оформлення прямо з нижньої панелі головного екрана з автоматичною адаптацією карток, графіків і палітри категорій."
+                        android:text="• Світла, темна та системна теми — вибір теми оформлення у налаштуваннях профілю з автоматичною адаптацією карток, діаграм і кольорової палітри категорій."
                         android:textColor="@color/text_secondary"
                         android:textSize="14sp" />
 
@@ -508,7 +501,16 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
                         android:lineSpacingExtra="3dp"
-                        android:text="• Контроль з'єднання з мережею — відстеження інтернету в реальному часі з розмиттям фону при втраті зв'язку та автоматичним оновленням даних після відновлення мережі."
+                        android:text="• Вбудовані оновлення застосунку — автоматична перевірка нових релізів із GitHub при запуску (з можливістю вимкнути автосповіщення), переклад опису змін українською мовою, завантаження APK із прогрес-баром та встановлення прямо із застосунку."
+                        android:textColor="@color/text_secondary"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:lineSpacingExtra="3dp"
+                        android:text="• Контроль з'єднання з мережею — відстеження інтернету в реальному часі з розмиттям фону при втраті зв'язку, таймером повторної спроби та автоматичним оновленням даних після відновлення мережі."
                         android:textColor="@color/text_secondary"
                         android:textSize="14sp" />
                 </LinearLayout>
@@ -519,7 +521,7 @@
                 android:layout_height="wrap_content"
                 android:gravity="center"
                 android:paddingVertical="4dp"
-                android:text="Kotlin • Android SDK • Firebase • OAuth • NBU API"
+                android:text="Kotlin • Android SDK • Firebase • OAuth • NBU API • GitHub Releases"
                 android:textColor="@color/text_muted"
                 android:textSize="12sp" />
 
