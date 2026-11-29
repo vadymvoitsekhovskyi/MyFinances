@@ -40,6 +40,7 @@ import android.os.Looper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import com.project.course.myfinance.notifications.NotificationRepository
 
 object AppUpdateManager {
     private const val GITHUB_USER = "vadymvoitsekhovskyi"
@@ -156,6 +157,11 @@ object AppUpdateManager {
                 if (isNewerVersion(release.versionName, currentVersion) &&
                     release.versionName != promptedVersionThisSession
                 ) {
+                    NotificationRepository.addUpdateNotification(
+                        context = app,
+                        versionName = release.versionName,
+                        changelog = release.translatedChangelog
+                    )
                     withContext(Dispatchers.Main) {
                         val targetActivity = app.getCurrentActivity() ?: return@withContext
                         if (!targetActivity.isFinishing &&
@@ -380,6 +386,11 @@ object AppUpdateManager {
                     val hasUpdate = isNewerVersion(release.versionName, currentVersion)
                     tvUpdateStatus.visibility = View.VISIBLE
                     if (hasUpdate) {
+                        NotificationRepository.addUpdateNotification(
+                            context = activity,
+                            versionName = release.versionName,
+                            changelog = release.translatedChangelog
+                        )
                         tvUpdateStatus.setTextColor(
                             ContextCompat.getColor(
                                 activity,

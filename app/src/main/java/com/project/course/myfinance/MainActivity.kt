@@ -52,6 +52,8 @@ import com.project.course.myfinance.currency.CurrencyRepository
 import kotlinx.coroutines.launch
 import android.os.CountDownTimer
 import android.widget.ProgressBar
+import com.project.course.myfinance.notifications.NotificationRepository
+import com.project.course.myfinance.notifications.WeeklyFinanceAnalyzer
 
 class MainActivity : BaseNetworkActivity() {
     private lateinit var tvBalanceVideo: android.view.TextureView
@@ -106,6 +108,8 @@ class MainActivity : BaseNetworkActivity() {
     private var deleteCountDownTimer: CountDownTimer? = null
     private var pendingDeleteIds: Set<String> = emptySet()
     private var rawAllTransactions: List<Transaction> = emptyList()
+    private lateinit var btnNotifications: ImageButton
+    private lateinit var viewUnreadBadge: View
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -207,6 +211,18 @@ class MainActivity : BaseNetworkActivity() {
 
         cvProfile.setOnClickListener {
             startActivity(Intent(this, ProfileActivity::class.java))
+        }
+
+        btnNotifications = findViewById(R.id.btnNotifications)
+        viewUnreadBadge = findViewById(R.id.viewUnreadBadge)
+
+        btnNotifications.setOnClickListener {
+            startActivity(Intent(this, NotificationsActivity::class.java))
+        }
+
+        NotificationRepository.reloadForCurrentUser(this)
+        NotificationRepository.unreadCount.observe(this) { unread ->
+            viewUnreadBadge.visibility = if (unread > 0) View.VISIBLE else View.GONE
         }
 
         val btnStatistics = findViewById<ImageView>(R.id.btnStatistics)
@@ -663,6 +679,7 @@ class MainActivity : BaseNetworkActivity() {
             finish()
         } else {
             updateProfileIcon()
+            NotificationRepository.reloadForCurrentUser(this)
             AppUpdateManager.resumePendingInstallIfPermitted(this)
             if (balanceMediaPlayer?.isPlaying == false) {
                 balanceMediaPlayer?.start()
@@ -786,6 +803,8 @@ class MainActivity : BaseNetworkActivity() {
             tvTotalBalance.text =
                 String.format(Locale.US, "%.2f ₴", currentTotalBalance)
         }
+
+        WeeklyFinanceAnalyzer.checkAndGenerateWeeklyReport(this, rawAllTransactions)
     }
 
     private fun loadTransactions() {
