@@ -312,7 +312,7 @@ object AppUpdateManager {
                                 R.color.text_secondary
                             )
                         )
-                        tvUpdateStatus.text = "У вас встановлена найновіша версія."
+                        tvUpdateStatus.text = "✅ У вас встановлена найновіша версія."
                     }
 
                     val detailsText = release.translatedChangelog.ifBlank { "Опис змін відсутній." }
