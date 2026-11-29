@@ -1123,50 +1123,398 @@ class StatisticsActivity : BaseNetworkActivity() {
         val salaryList = getSalaryTransactions()
         if (salaryList.isEmpty()) return
 
-        val dateTimeFmt = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).apply {
-            timeZone = kyivTz
-        }
+        val density = resources.displayMetrics.density
         val shortDateFmt = SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()).apply {
             timeZone = kyivTz
         }
+        val timeFmt = SimpleDateFormat("HH:mm", Locale.getDefault()).apply {
+            timeZone = kyivTz
+        }
         val now = System.currentTimeMillis()
+        val activeSalaryId = selectedSalaryTransactionId ?: salaryList.first().id
+        val avgSalary = salaryList.sumOf { it.amount } / salaryList.size
 
-        val items = salaryList.mapIndexed { index, salaryTx ->
+        val rootContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(
+                (16 * density).toInt(),
+                (12 * density).toInt(),
+                (16 * density).toInt(),
+                (4 * density).toInt()
+            )
+        }
+
+        val summaryStrip = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(
+                (12 * density).toInt(),
+                (8 * density).toInt(),
+                (12 * density).toInt(),
+                (8 * density).toInt()
+            )
+            background = GradientDrawable().apply {
+                cornerRadius = 12f * density
+                setColor(
+                    androidx.core.graphics.ColorUtils.setAlphaComponent(
+                        ContextCompat.getColor(this@StatisticsActivity, R.color.dark_green),
+                        24
+                    )
+                )
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = (10 * density).toInt()
+            }
+        }
+
+        val tvTotalCycles = TextView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            text = "Виплат: ${salaryList.size}"
+            textSize = 13f
+            setTextColor(ContextCompat.getColor(this@StatisticsActivity, R.color.text_secondary))
+        }
+
+        val tvAvgSalary = TextView(this).apply {
+            text = String.format(Locale.US, "Середня ЗП: %.2f ₴", avgSalary)
+            textSize = 13f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(ContextCompat.getColor(this@StatisticsActivity, R.color.dark_green))
+        }
+
+        summaryStrip.addView(tvTotalCycles)
+        summaryStrip.addView(tvAvgSalary)
+        rootContainer.addView(summaryStrip)
+
+        val scrollHeight = if (salaryList.size > 3) {
+            (430 * density).toInt()
+        } else {
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        }
+
+        val scrollView = android.widget.ScrollView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                scrollHeight
+            )
+            isVerticalScrollBarEnabled = false
+        }
+
+        val cardsList = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        scrollView.addView(cardsList)
+        rootContainer.addView(scrollView)
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Усі зарплатні цикли")
+            .setView(rootContainer)
+            .setNegativeButton("Закрити", null)
+            .create()
+
+        salaryList.forEachIndexed { index, salaryTx ->
             val nextSalary = if (index > 0) salaryList[index - 1] else null
             val endMillis = nextSalary?.let { it.date - 1L } ?: now
             val cycleTx = allTransactions.filter { it.date in salaryTx.date..endMillis }
 
-            val incomeSum = cycleTx.filter { it.type == "income" }.sumOf { it.amount }
+            val salaryReceived = salaryTx.amount
+            val otherIncome = cycleTx
+                .filter { it.type == "income" && it.id != salaryTx.id }
+                .sumOf { it.amount }
+            val totalCycleIncome = salaryReceived + otherIncome
             val expenseSum = cycleTx.filter { it.type == "expense" }.sumOf { it.amount }
-            val diff = incomeSum - expenseSum
-            val periodEndLabel =
+            val diff = totalCycleIncome - expenseSum
+            val spentPercent =
+                if (salaryReceived > 0.0) (expenseSum / salaryReceived) * 100.0 else 0.0
+            val daysElapsed =
+                max(1, ((endMillis - salaryTx.date) / (24L * 60 * 60 * 1000)).toInt() + 1)
+
+            val startLabel = shortDateFmt.format(Date(salaryTx.date))
+            val endLabel =
                 if (nextSalary == null) "сьогодні" else shortDateFmt.format(Date(endMillis))
-            val sign = if (diff >= 0) "+" else "-"
+            val isSelectedCard = salaryTx.id == activeSalaryId
 
-            String.format(
-                Locale.US,
-                "%s → %s\nЗП: +%.2f ₴ | Витрати: -%.2f ₴\nПідсумок: %s%.2f ₴",
-                dateTimeFmt.format(Date(salaryTx.date)),
-                periodEndLabel,
-                salaryTx.amount,
-                expenseSum,
-                sign,
-                abs(diff)
-            )
-        }.toTypedArray()
-
-        AlertDialog.Builder(this)
-            .setTitle("Усі зарплатні цикли")
-            .setItems(items) { dialog, which ->
-                selectedSalaryTransactionId = salaryList[which].id
-                selectedPeriod = "salary"
-                selectedCustomDateMillis = null
-                btnPeriodCustomDate.text = "Обрати дату"
-                updatePeriodButtonStyles(periodMap)
-                refreshPeriodAnalytics()
-                dialog.dismiss()
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundResource(
+                    if (isSelectedCard) R.drawable.bg_glossy_card_selected else R.drawable.bg_glossy_card
+                )
+                setPadding(
+                    (14 * density).toInt(),
+                    (12 * density).toInt(),
+                    (14 * density).toInt(),
+                    (12 * density).toInt()
+                )
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    if (index < salaryList.lastIndex) {
+                        bottomMargin = (10 * density).toInt()
+                    }
+                }
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    selectedSalaryTransactionId = salaryTx.id
+                    selectedPeriod = "salary"
+                    selectedCustomDateMillis = null
+                    btnPeriodCustomDate.text = "Обрати дату"
+                    updatePeriodButtonStyles(periodMap)
+                    refreshPeriodAnalytics()
+                    dialog.dismiss()
+                }
             }
-            .setNegativeButton("Закрити", null)
-            .show()
+
+            // 1. Шапка картки: дати + статус
+            val headerRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+
+            val titleCol = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams =
+                    LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+
+            val tvDates = TextView(this).apply {
+                text = "$startLabel  →  $endLabel"
+                textSize = 15f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(ContextCompat.getColor(this@StatisticsActivity, R.color.text_primary))
+            }
+
+            val commentPart = if (salaryTx.comment.isNotBlank()) " • ${salaryTx.comment}" else ""
+            val tvMeta = TextView(this).apply {
+                text =
+                    "Отримано о ${timeFmt.format(Date(salaryTx.date))} • $daysElapsed дн.$commentPart"
+                textSize = 12f
+                setTextColor(ContextCompat.getColor(this@StatisticsActivity, R.color.text_muted))
+                setPadding(0, (2 * density).toInt(), 0, 0)
+            }
+
+            titleCol.addView(tvDates)
+            titleCol.addView(tvMeta)
+            headerRow.addView(titleCol)
+
+            val badgeText = when {
+                nextSalary == null -> "Поточний"
+                isSelectedCard -> "Обрано"
+                else -> null
+            }
+
+            if (badgeText != null) {
+                val badge = TextView(this).apply {
+                    text = badgeText
+                    textSize = 11f
+                    setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    setTextColor(
+                        ContextCompat.getColor(
+                            this@StatisticsActivity,
+                            R.color.dark_green
+                        )
+                    )
+                    setPadding(
+                        (10 * density).toInt(),
+                        (4 * density).toInt(),
+                        (10 * density).toInt(),
+                        (4 * density).toInt()
+                    )
+                    background = GradientDrawable().apply {
+                        cornerRadius = 50f * density
+                        setColor(
+                            androidx.core.graphics.ColorUtils.setAlphaComponent(
+                                ContextCompat.getColor(this@StatisticsActivity, R.color.dark_green),
+                                32
+                            )
+                        )
+                    }
+                }
+                headerRow.addView(badge)
+            }
+
+            card.addView(headerRow)
+
+            // Розділювач
+            val divider = View(this).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    (1 * density).toInt().coerceAtLeast(1)
+                ).apply {
+                    topMargin = (10 * density).toInt()
+                    bottomMargin = (10 * density).toInt()
+                }
+                setBackgroundColor(Color.parseColor("#26808080"))
+            }
+            card.addView(divider)
+
+            // 2. Дві колонки: Зарплата та Витрати
+            val amountsRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+            }
+
+            val incomeCol = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams =
+                    LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+
+            val tvSalaryLbl = TextView(this).apply {
+                text = "Зарплата"
+                textSize = 11.5f
+                setTextColor(ContextCompat.getColor(this@StatisticsActivity, R.color.text_muted))
+            }
+
+            val tvSalaryVal = TextView(this).apply {
+                text = String.format(Locale.US, "+ %.2f ₴", salaryReceived)
+                textSize = 15.5f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(ContextCompat.getColor(this@StatisticsActivity, R.color.dark_green))
+                setPadding(0, (2 * density).toInt(), 0, 0)
+            }
+
+            incomeCol.addView(tvSalaryLbl)
+            incomeCol.addView(tvSalaryVal)
+
+            if (otherIncome > 0.0) {
+                val tvOtherInc = TextView(this).apply {
+                    text = String.format(Locale.US, "+%.2f ₴ інше", otherIncome)
+                    textSize = 11.5f
+                    setTextColor(
+                        ContextCompat.getColor(
+                            this@StatisticsActivity,
+                            R.color.text_secondary
+                        )
+                    )
+                }
+                incomeCol.addView(tvOtherInc)
+            }
+
+            val expenseCol = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.END
+                layoutParams =
+                    LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+
+            val tvExpenseLbl = TextView(this).apply {
+                text = "Витрачено"
+                textSize = 11.5f
+                setTextColor(ContextCompat.getColor(this@StatisticsActivity, R.color.text_muted))
+            }
+
+            val tvExpenseVal = TextView(this).apply {
+                text = String.format(Locale.US, "- %.2f ₴", expenseSum)
+                textSize = 15.5f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(ContextCompat.getColor(this@StatisticsActivity, R.color.dark_red))
+                setPadding(0, (2 * density).toInt(), 0, 0)
+            }
+
+            expenseCol.addView(tvExpenseLbl)
+            expenseCol.addView(tvExpenseVal)
+
+            amountsRow.addView(incomeCol)
+            amountsRow.addView(expenseCol)
+            card.addView(amountsRow)
+
+            // 3. Шкала витрат від зарплати
+            val barColor = when {
+                spentPercent > 100.0 -> ContextCompat.getColor(this, R.color.dark_red)
+                spentPercent >= 80.0 -> Color.parseColor("#EF6C00")
+                else -> ContextCompat.getColor(this, R.color.dark_green)
+            }
+
+            val progressTrack = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    (5 * density).toInt()
+                ).apply {
+                    topMargin = (10 * density).toInt()
+                }
+                background = GradientDrawable().apply {
+                    cornerRadius = 8f * density
+                    setColor(Color.parseColor("#26808080"))
+                }
+            }
+
+            val fillFraction = (spentPercent / 100.0).toFloat().coerceIn(0.02f, 1f)
+            val emptyFraction = (1f - fillFraction).coerceAtLeast(0f)
+
+            val fillView = View(this).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    0,
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    fillFraction
+                )
+                background = GradientDrawable().apply {
+                    cornerRadius = 8f * density
+                    setColor(barColor)
+                }
+            }
+
+            val emptyView = View(this).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    0,
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    emptyFraction
+                )
+            }
+
+            progressTrack.addView(fillView)
+            progressTrack.addView(emptyView)
+            card.addView(progressTrack)
+
+            // 4. Нижній рядок: чистий підсумок + відсоток
+            val footerRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, (8 * density).toInt(), 0, 0)
+            }
+
+            val tvFooterLabel = TextView(this).apply {
+                layoutParams =
+                    LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                text = "Підсумок циклу"
+                textSize = 12f
+                setTextColor(
+                    ContextCompat.getColor(
+                        this@StatisticsActivity,
+                        R.color.text_secondary
+                    )
+                )
+            }
+
+            val sign = if (diff >= 0.0) "+" else "-"
+            val tvFooterValue = TextView(this).apply {
+                text = String.format(
+                    Locale.US,
+                    "%s %.2f ₴ (%.1f%%)",
+                    sign,
+                    abs(diff),
+                    spentPercent
+                )
+                textSize = 13f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(
+                    ContextCompat.getColor(
+                        this@StatisticsActivity,
+                        if (diff >= 0.0) R.color.dark_green else R.color.dark_red
+                    )
+                )
+            }
+
+            footerRow.addView(tvFooterLabel)
+            footerRow.addView(tvFooterValue)
+            card.addView(footerRow)
+
+            cardsList.addView(card)
+        }
+
+        dialog.show()
     }
 }

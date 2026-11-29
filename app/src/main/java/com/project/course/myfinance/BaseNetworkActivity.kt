@@ -93,6 +93,9 @@ open class BaseNetworkActivity : AppCompatActivity() {
                             Toast.LENGTH_SHORT
                         ).show()
                         onNetworkRestored()
+                        (application as? MyFinanceApp)?.let {
+                            AppUpdateManager.onNetworkAvailable(it)
+                        }
                     }
                 }
             }

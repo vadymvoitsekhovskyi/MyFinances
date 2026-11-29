@@ -35,16 +35,32 @@ import java.net.URLEncoder
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
+import android.os.Handler
+import android.os.Looper
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 
 object AppUpdateManager {
     private const val GITHUB_USER = "vadymvoitsekhovskyi"
     private const val GITHUB_REPO = "MyFinances"
-
     private const val PREFS_NAME = "app_update_prefs"
     private const val KEY_AUTO_CHECK_ENABLED = "auto_check_enabled"
     private const val KEY_IGNORED_VERSION = "ignored_version"
+    private const val FOREGROUND_CHECK_INTERVAL_MS = 30_000L
 
-    private var hasCheckedThisSession = false
+    private val updateScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val monitorHandler = Handler(Looper.getMainLooper())
+    private var monitoredApp: MyFinanceApp? = null
+    private var isMonitoring = false
+    private var lastCheckTimeMs = 0L
+    private var checkJob: Job? = null
+
+    private var lastReleaseETag: String? = null
+    private var cachedLatestRelease: ReleaseInfo? = null
+    private var promptedVersionThisSession: String? = null
+    private var isPromptDialogShowing = false
+    private var isDownloading = false
     private var pendingApkFile: File? = null
 
     private data class ReleaseInfo(
@@ -55,6 +71,18 @@ object AppUpdateManager {
         val apkDownloadUrl: String
     )
 
+    private val periodicCheckRunnable = object : Runnable {
+        override fun run() {
+            val app = monitoredApp ?: return
+            if (!isMonitoring || !isAutoCheckEnabled(app)) {
+                isMonitoring = false
+                return
+            }
+            triggerCheckIfDue(app, force = false)
+            monitorHandler.postDelayed(this, FOREGROUND_CHECK_INTERVAL_MS)
+        }
+    }
+
     fun isAutoCheckEnabled(context: Context): Boolean {
         return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .getBoolean(KEY_AUTO_CHECK_ENABLED, true)
@@ -64,27 +92,81 @@ object AppUpdateManager {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
             .putBoolean(KEY_AUTO_CHECK_ENABLED, enabled)
             .apply()
+        val app = context.applicationContext as? MyFinanceApp
         if (enabled) {
-            hasCheckedThisSession = false
+            promptedVersionThisSession = null
+            lastCheckTimeMs = 0L
+            if (app != null) startForegroundMonitoring(app)
+        } else {
+            stopForegroundMonitoring()
         }
     }
 
     fun checkForUpdates(activity: Activity) {
-        if (!isAutoCheckEnabled(activity)) return
-        if (hasCheckedThisSession) return
-        hasCheckedThisSession = true
+        val app = activity.application as? MyFinanceApp ?: return
+        startForegroundMonitoring(app)
+    }
 
-        val lifecycleOwner = activity as? LifecycleOwner ?: return
+    fun startForegroundMonitoring(app: MyFinanceApp) {
+        monitoredApp = app
+        if (!isAutoCheckEnabled(app)) {
+            stopForegroundMonitoring()
+            return
+        }
+        triggerCheckIfDue(app, force = false)
+        if (!isMonitoring) {
+            isMonitoring = true
+            monitorHandler.removeCallbacks(periodicCheckRunnable)
+            monitorHandler.postDelayed(periodicCheckRunnable, FOREGROUND_CHECK_INTERVAL_MS)
+        }
+    }
 
-        lifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+    fun stopForegroundMonitoring() {
+        isMonitoring = false
+        monitorHandler.removeCallbacks(periodicCheckRunnable)
+    }
+
+    fun onNetworkAvailable(app: MyFinanceApp) {
+        if (!isAutoCheckEnabled(app)) return
+        lastReleaseETag = null
+        triggerCheckIfDue(app, force = true)
+    }
+
+    private fun triggerCheckIfDue(app: MyFinanceApp, force: Boolean) {
+        if (!isAutoCheckEnabled(app)) return
+        if (isPromptDialogShowing || isDownloading) return
+
+        val currentActivity = app.getCurrentActivity() ?: return
+        if (currentActivity.isFinishing || currentActivity.isDestroyed ||
+            currentActivity is PinAuthActivity || currentActivity is SplashActivity
+        ) {
+            return
+        }
+
+        val now = System.currentTimeMillis()
+        if (!force && now - lastCheckTimeMs < FOREGROUND_CHECK_INTERVAL_MS) return
+        if (checkJob?.isActive == true) return
+
+        lastCheckTimeMs = now
+        checkJob = updateScope.launch {
             try {
                 val release = fetchLatestRelease() ?: return@launch
-                val currentVersion = getInstalledVersion(activity)
+                val currentVersion = getInstalledVersion(app)
 
-                if (isNewerVersion(release.versionName, currentVersion)) {
+                if (isNewerVersion(release.versionName, currentVersion) &&
+                    release.versionName != promptedVersionThisSession
+                ) {
                     withContext(Dispatchers.Main) {
-                        if (!activity.isFinishing && !activity.isDestroyed) {
-                            showUpdatePromptDialog(activity, release)
+                        val targetActivity = app.getCurrentActivity() ?: return@withContext
+                        if (!targetActivity.isFinishing &&
+                            !targetActivity.isDestroyed &&
+                            targetActivity !is PinAuthActivity &&
+                            targetActivity !is SplashActivity &&
+                            !isPromptDialogShowing &&
+                            !isDownloading
+                        ) {
+                            promptedVersionThisSession = release.versionName
+                            showUpdatePromptDialog(targetActivity, release)
                         }
                     }
                 }
@@ -376,12 +458,18 @@ object AppUpdateManager {
             requestMethod = "GET"
             setRequestProperty("Accept", "application/vnd.github+json")
             setRequestProperty("User-Agent", "MyFinances-Android")
+            lastReleaseETag?.let { setRequestProperty("If-None-Match", it) }
             connectTimeout = 8000
             readTimeout = 8000
         }
 
         return try {
-            if (connection.responseCode != HttpURLConnection.HTTP_OK) return null
+            val responseCode = connection.responseCode
+            if (responseCode == HttpURLConnection.HTTP_NOT_MODIFIED) {
+                return cachedLatestRelease
+            }
+            if (responseCode != HttpURLConnection.HTTP_OK) return null
+            val newETag = connection.getHeaderField("ETag")
             val body = connection.inputStream.bufferedReader().use { it.readText() }
             val json = JSONObject(body)
 
@@ -405,13 +493,18 @@ object AppUpdateManager {
             } else {
                 val translated = translateToUkrainian(rawChangelog)
                 val formattedDate = formatReleaseDate(publishedRaw)
-                ReleaseInfo(
+                val info = ReleaseInfo(
                     versionName = rawTag,
                     originalChangelog = rawChangelog,
                     translatedChangelog = translated,
                     publishedDate = formattedDate,
                     apkDownloadUrl = apkUrl
                 )
+                if (!newETag.isNullOrBlank()) {
+                    lastReleaseETag = newETag
+                }
+                cachedLatestRelease = info
+                info
             }
         } finally {
             connection.disconnect()
@@ -581,7 +674,7 @@ object AppUpdateManager {
         }
         container.addView(cbDontShowAgain)
 
-        AlertDialog.Builder(activity)
+        val dialog = AlertDialog.Builder(activity)
             .setTitle("Оновлення MyFinances")
             .setView(container)
             .setPositiveButton("Оновити") { _, _ ->
@@ -597,7 +690,13 @@ object AppUpdateManager {
                     setAutoCheckEnabled(activity, false)
                 }
             }
-            .show()
+            .create()
+
+        dialog.setOnDismissListener {
+            isPromptDialogShowing = false
+        }
+        isPromptDialogShowing = true
+        dialog.show()
     }
 
     private fun formatCollapsedText(text: String, maxChars: Int = 160): String {
@@ -644,6 +743,10 @@ object AppUpdateManager {
             .setCancelable(false)
             .create()
 
+        progressDialog.setOnDismissListener {
+            isDownloading = false
+        }
+        isDownloading = true
         progressDialog.show()
 
         lifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {

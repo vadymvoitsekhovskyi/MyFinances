@@ -12,6 +12,7 @@ import androidx.appcompat.app.AppCompatDelegate
 class MyFinanceApp : Application() {
     private var activitiesCount = 0
     private var currentActivity: Activity? = null
+    fun getCurrentActivity(): Activity? = currentActivity
     private val inactivityHandler = Handler(Looper.getMainLooper())
 
     private val inactivityRunnable = Runnable {
@@ -61,6 +62,7 @@ class MyFinanceApp : Application() {
             override fun onActivityResumed(activity: Activity) {
                 currentActivity = activity
                 resetInactivityTimer()
+                AppUpdateManager.startForegroundMonitoring(this@MyFinanceApp)
             }
 
             override fun onActivityPaused(activity: Activity) {
@@ -75,6 +77,7 @@ class MyFinanceApp : Application() {
                     getSharedPreferences("pin_prefs", Context.MODE_PRIVATE).edit()
                         .putLong("last_active_time", System.currentTimeMillis()).apply()
                     inactivityHandler.removeCallbacks(inactivityRunnable)
+                    AppUpdateManager.stopForegroundMonitoring()
                 }
             }
 
