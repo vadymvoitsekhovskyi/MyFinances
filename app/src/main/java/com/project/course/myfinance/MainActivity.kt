@@ -76,6 +76,9 @@ class MainActivity : BaseNetworkActivity() {
     private lateinit var tvSelectedCount: TextView
     private lateinit var tvProfileLetter: TextView
     private lateinit var ivProfile: ImageView
+    private lateinit var cvProfile: CardView
+    private var defaultProfileBgColor: android.content.res.ColorStateList? = null
+    private var defaultProfileLetterColor: android.content.res.ColorStateList? = null
     private var currentTransactions: List<Transaction> = emptyList()
     private var currentLimit: Long = 30L
     private var isAllLoaded = false
@@ -151,7 +154,9 @@ class MainActivity : BaseNetworkActivity() {
         btnResetFilters = findViewById(R.id.btnResetFilters)
         btnResetFilters.setOnClickListener { resetFilters() }
 
-        val cvProfile = findViewById<CardView>(R.id.cvProfile)
+        cvProfile = findViewById(R.id.cvProfile)
+        defaultProfileBgColor = cvProfile.cardBackgroundColor
+        defaultProfileLetterColor = tvProfileLetter.textColors
         val layoutBalanceText = findViewById<LinearLayout>(R.id.layoutBalanceText)
         val btnCloseSelection = findViewById<ImageView>(R.id.btnCloseSelection)
         val btnSelectAll = findViewById<ImageView>(R.id.btnSelectAll)
@@ -724,26 +729,48 @@ class MainActivity : BaseNetworkActivity() {
         }
 
         db.collection("users").document(user.uid).get().addOnSuccessListener { document ->
-            if (document != null && document.contains("avatarBase64")) {
-                val base64String = document.getString("avatarBase64")
-                if (!base64String.isNullOrEmpty()) {
-                    try {
-                        val decodedBytes = Base64.decode(base64String, Base64.DEFAULT)
-                        val decodedBitmap =
-                            BitmapFactory.decodeByteArray(decodedBytes, 0, decodedBytes.size)
-                        ivProfile.setImageBitmap(decodedBitmap)
-                        ivProfile.visibility = View.VISIBLE
-                        tvProfileLetter.visibility = View.GONE
-                    } catch (e: Exception) {
-                    }
-                } else {
+            val bgColorHex = document?.getString("avatarBgColor")
+            val base64String = document?.getString("avatarBase64")
+
+            if (!base64String.isNullOrEmpty()) {
+                try {
+                    val decodedBytes = Base64.decode(base64String, Base64.DEFAULT)
+                    val decodedBitmap =
+                        BitmapFactory.decodeByteArray(decodedBytes, 0, decodedBytes.size)
+                    ivProfile.setImageBitmap(decodedBitmap)
+                    ivProfile.visibility = View.VISIBLE
+                    tvProfileLetter.visibility = View.GONE
+                    applyProfileBackgroundColor(null)
+                } catch (e: Exception) {
                     ivProfile.visibility = View.GONE
                     tvProfileLetter.visibility = View.VISIBLE
+                    applyProfileBackgroundColor(bgColorHex)
                 }
             } else {
                 ivProfile.visibility = View.GONE
                 tvProfileLetter.visibility = View.VISIBLE
+                applyProfileBackgroundColor(bgColorHex)
             }
+        }
+    }
+
+    private fun applyProfileBackgroundColor(hexColor: String?) {
+        if (hexColor.isNullOrBlank()) {
+            defaultProfileBgColor?.let { cvProfile.setCardBackgroundColor(it) }
+            defaultProfileLetterColor?.let { tvProfileLetter.setTextColor(it) }
+            return
+        }
+
+        try {
+            val colorInt = Color.parseColor(hexColor)
+            cvProfile.setCardBackgroundColor(colorInt)
+            val isLightBg = androidx.core.graphics.ColorUtils.calculateLuminance(colorInt) > 0.45
+            tvProfileLetter.setTextColor(
+                if (isLightBg) Color.parseColor("#121212") else Color.WHITE
+            )
+        } catch (_: Exception) {
+            defaultProfileBgColor?.let { cvProfile.setCardBackgroundColor(it) }
+            defaultProfileLetterColor?.let { tvProfileLetter.setTextColor(it) }
         }
     }
 

@@ -71,6 +71,10 @@ class ProfileActivity : BaseNetworkActivity() {
     private val gson = Gson()
     private lateinit var googleSignInClient: GoogleSignInClient
     private var onGoogleReAuthSuccess: (() -> Unit)? = null
+    private lateinit var cvBigProfile: CardView
+    private var defaultAvatarBgColor: android.content.res.ColorStateList? = null
+    private var defaultLetterTextColor: android.content.res.ColorStateList? = null
+    private var currentAvatarBgColor: String? = null
 
     private val cropImageLauncher = registerForActivityResult(CropImageContract()) { result ->
         if (result.isSuccessful) {
@@ -317,7 +321,9 @@ class ProfileActivity : BaseNetworkActivity() {
         tvNameDisplay = findViewById(R.id.tvNameDisplay)
         progressBar = findViewById(R.id.progressBar)
 
-        val cvBigProfile = findViewById<CardView>(R.id.cvBigProfile)
+        cvBigProfile = findViewById(R.id.cvBigProfile)
+        defaultAvatarBgColor = cvBigProfile.cardBackgroundColor
+        defaultLetterTextColor = tvBigProfileLetter.textColors
         val btnChangeName = findViewById<Button>(R.id.btnChangeName)
         val btnChangeEmail = findViewById<Button>(R.id.btnChangeEmail)
         val btnChangePassword = findViewById<Button>(R.id.btnChangePassword)
@@ -881,11 +887,14 @@ class ProfileActivity : BaseNetworkActivity() {
 
     private fun showAvatarOptionsDialog() {
         val hasPhoto = ivBigProfile.visibility == View.VISIBLE
-        val options =
-            if (hasPhoto) arrayOf("Редагувати", "Видалити") else arrayOf("Встановити")
+        val options = if (hasPhoto) {
+            arrayOf("Редагувати", "Видалити")
+        } else {
+            arrayOf("Встановити фото", "Колір фону")
+        }
 
         AlertDialog.Builder(this)
-            .setTitle("Фото профілю")
+            .setTitle(if (hasPhoto) "Фото профілю" else "Аватар профілю")
             .setItems(options) { _, which ->
                 if (hasPhoto) {
                     when (which) {
@@ -895,10 +904,130 @@ class ProfileActivity : BaseNetworkActivity() {
                 } else {
                     when (which) {
                         0 -> launchCropper()
+                        1 -> showAvatarColorPickerDialog()
                     }
                 }
             }
             .show()
+    }
+
+    private fun showAvatarColorPickerDialog() {
+        val palette = listOf(
+            "#FFF700",
+            "#00FFAC",
+            "#00CAFF",
+            "#CF00FF",
+            "#FF0600"
+        )
+
+        val density = resources.displayMetrics.density
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = android.view.Gravity.CENTER_HORIZONTAL
+            setPadding(
+                (20 * density).toInt(),
+                (20 * density).toInt(),
+                (20 * density).toInt(),
+                (8 * density).toInt()
+            )
+        }
+
+        val swatchesRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER
+        }
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Колір фону аватарки")
+            .setView(container)
+            .setNeutralButton("За умовчанням") { _, _ ->
+                saveAvatarBackgroundColor(null)
+            }
+            .setNegativeButton("Скасувати", null)
+            .create()
+
+        val circleSize = (46 * density).toInt()
+        val circleMargin = (6 * density).toInt()
+
+        palette.forEach { hex ->
+            val colorInt = android.graphics.Color.parseColor(hex)
+            val isSelected = currentAvatarBgColor.equals(hex, ignoreCase = true)
+            val isLightBg = androidx.core.graphics.ColorUtils.calculateLuminance(colorInt) > 0.45
+
+            val swatch = TextView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(circleSize, circleSize).apply {
+                    setMargins(circleMargin, 0, circleMargin, 0)
+                }
+                gravity = android.view.Gravity.CENTER
+                text = if (isSelected) "✓" else ""
+                textSize = 18f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(if (isLightBg) android.graphics.Color.parseColor("#121212") else android.graphics.Color.WHITE)
+
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(colorInt)
+                    val strokeWidth = if (isSelected) (3 * density).toInt() else (1.5f * density).toInt()
+                    val strokeColor = if (isSelected) {
+                        androidx.core.content.ContextCompat.getColor(this@ProfileActivity, R.color.text_primary)
+                    } else {
+                        android.graphics.Color.parseColor("#33000000")
+                    }
+                    setStroke(strokeWidth, strokeColor)
+                }
+
+                setOnClickListener {
+                    dialog.dismiss()
+                    saveAvatarBackgroundColor(hex)
+                }
+            }
+            swatchesRow.addView(swatch)
+        }
+
+        container.addView(swatchesRow)
+        dialog.show()
+    }
+
+    private fun saveAvatarBackgroundColor(hexColor: String?) {
+        val user = auth.currentUser ?: return
+        setLoading(true)
+
+        val updateValue: Any = hexColor ?: FieldValue.delete()
+        val data = hashMapOf("avatarBgColor" to updateValue)
+
+        db.collection("users").document(user.uid)
+            .set(data, SetOptions.merge())
+            .addOnSuccessListener {
+                setLoading(false)
+                currentAvatarBgColor = hexColor
+                applyAvatarBackgroundColor(hexColor)
+                val msg = if (hexColor != null) "Колір фону оновлено" else "Колір фону скинуто"
+                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+            }
+            .addOnFailureListener { e ->
+                setLoading(false)
+                Toast.makeText(this, "Помилка збереження: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+    }
+
+    private fun applyAvatarBackgroundColor(hexColor: String?) {
+        if (hexColor.isNullOrBlank()) {
+            defaultAvatarBgColor?.let { cvBigProfile.setCardBackgroundColor(it) }
+            defaultLetterTextColor?.let { tvBigProfileLetter.setTextColor(it) }
+            return
+        }
+
+        try {
+            val colorInt = android.graphics.Color.parseColor(hexColor)
+            cvBigProfile.setCardBackgroundColor(colorInt)
+            val isLightBg = androidx.core.graphics.ColorUtils.calculateLuminance(colorInt) > 0.45
+            tvBigProfileLetter.setTextColor(
+                if (isLightBg) android.graphics.Color.parseColor("#121212") else android.graphics.Color.WHITE
+            )
+        } catch (_: Exception) {
+            defaultAvatarBgColor?.let { cvBigProfile.setCardBackgroundColor(it) }
+            defaultLetterTextColor?.let { tvBigProfileLetter.setTextColor(it) }
+        }
     }
 
     private fun launchCropper() {
@@ -952,22 +1081,27 @@ class ProfileActivity : BaseNetworkActivity() {
         val user = auth.currentUser ?: return
         db.collection("users").document(user.uid).get()
             .addOnSuccessListener { document ->
-                if (document != null && document.contains("avatarBase64")) {
-                    val base64String = document.getString("avatarBase64")
-                    if (!base64String.isNullOrEmpty()) {
-                        try {
-                            val decodedBytes = Base64.decode(base64String, Base64.DEFAULT)
-                            val decodedBitmap =
-                                BitmapFactory.decodeByteArray(decodedBytes, 0, decodedBytes.size)
-                            ivBigProfile.setImageBitmap(decodedBitmap)
-                            ivBigProfile.visibility = View.VISIBLE
-                            tvBigProfileLetter.visibility = View.GONE
-                        } catch (e: Exception) {
-                        }
-                    } else {
+                currentAvatarBgColor = document?.getString("avatarBgColor")
+                val base64String = document?.getString("avatarBase64")
+
+                if (!base64String.isNullOrEmpty()) {
+                    try {
+                        val decodedBytes = Base64.decode(base64String, Base64.DEFAULT)
+                        val decodedBitmap =
+                            BitmapFactory.decodeByteArray(decodedBytes, 0, decodedBytes.size)
+                        ivBigProfile.setImageBitmap(decodedBitmap)
+                        ivBigProfile.visibility = View.VISIBLE
+                        tvBigProfileLetter.visibility = View.GONE
+                        applyAvatarBackgroundColor(null)
+                    } catch (e: Exception) {
                         ivBigProfile.visibility = View.GONE
                         tvBigProfileLetter.visibility = View.VISIBLE
+                        applyAvatarBackgroundColor(currentAvatarBgColor)
                     }
+                } else {
+                    ivBigProfile.visibility = View.GONE
+                    tvBigProfileLetter.visibility = View.VISIBLE
+                    applyAvatarBackgroundColor(currentAvatarBgColor)
                 }
             }
     }
@@ -985,6 +1119,7 @@ class ProfileActivity : BaseNetworkActivity() {
                 Toast.makeText(this, "Фото видалено", Toast.LENGTH_SHORT).show()
                 ivBigProfile.visibility = View.GONE
                 tvBigProfileLetter.visibility = View.VISIBLE
+                applyAvatarBackgroundColor(currentAvatarBgColor) // <--- ДОДАТИ ЦЕЙ РЯДОК
             }
             .addOnFailureListener { e ->
                 setLoading(false)
