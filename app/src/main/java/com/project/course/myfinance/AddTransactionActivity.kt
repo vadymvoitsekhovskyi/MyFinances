@@ -30,9 +30,9 @@ class AddTransactionActivity : BaseNetworkActivity() {
     private var existingColorIndex: Int = -1
 
     private val categories = arrayOf(
-        "Кава", "Продукти", "Зарплата", "Надходження", "Витрати", "Борг", "Повернення",
-        "Аптека", "Техніка", "Дім", "Краса та здоров'я",
-        "Одяг", "Ресторан", "Кав'ярня", "Подарунки", "Інше"
+        "Інше", "Кава", "Кав'ярня", "Продукти", "Зарплата", "Надходження", "Витрати",
+        "Аптека", "Техніка", "Дім", "Краса та здоров'я", "Транспорт", "Подарунки",
+        "Борг", "Повернення", "Одяг", "Ресторан", "Розваги", "ТБ/Кіно"
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -69,42 +69,35 @@ class AddTransactionActivity : BaseNetworkActivity() {
 
         val chipGroupQuickCategories =
             findViewById<com.google.android.material.chip.ChipGroup>(R.id.chipGroupQuickCategories)
-        val quickCategories = listOf(
+
+        val defaultQuickCategories = listOf(
             "Кава",
+            "Кав'ярня",
             "Продукти",
-            "Зарплата",
             "Надходження",
             "Витрати",
+            "Транспорт",
+            "Зарплата",
             "Дім",
             "Аптека",
+            "Розваги",
             "Інше"
         )
 
-        quickCategories.forEach { catName ->
-            val chip = com.google.android.material.chip.Chip(this).apply {
-                text = catName
-                isCheckable = false
-                setChipBackgroundColorResource(R.color.chip_background)
-                setChipStrokeColorResource(R.color.chip_stroke)
-                chipStrokeWidth = resources.displayMetrics.density * 1f
-                setTextColor(
-                    androidx.core.content.ContextCompat.getColor(
-                        this@AddTransactionActivity,
-                        R.color.text_primary
-                    )
-                )
-                setOnClickListener {
-                    etCategory.setText(catName, false)
-                    if (catName == "Інше") {
-                        tilCustomCategory.visibility = View.VISIBLE
-                    } else {
-                        tilCustomCategory.visibility = View.GONE
-                        etCustomCategory.setText("")
-                    }
-                }
-            }
-            chipGroupQuickCategories.addView(chip)
-        }
+        renderQuickCategoryChips(
+            chipGroupQuickCategories,
+            defaultQuickCategories,
+            etCategory,
+            tilCustomCategory,
+            etCustomCategory
+        )
+        loadPopularCategories(
+            chipGroupQuickCategories,
+            defaultQuickCategories,
+            etCategory,
+            tilCustomCategory,
+            etCustomCategory
+        )
 
         editingTransactionId = intent.getStringExtra("EXTRA_ID")
         if (editingTransactionId != null) {
@@ -216,6 +209,80 @@ class AddTransactionActivity : BaseNetworkActivity() {
                 progressBar.visibility = View.GONE
                 btnSave.isEnabled = true
                 Toast.makeText(this, "Помилка: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+    }
+
+    private fun renderQuickCategoryChips(
+        chipGroup: ChipGroup,
+        items: List<String>,
+        etCategory: AutoCompleteTextView,
+        tilCustomCategory: TextInputLayout,
+        etCustomCategory: EditText
+    ) {
+        chipGroup.removeAllViews()
+        items.forEach { catName ->
+            val chip = Chip(this).apply {
+                text = catName
+                isCheckable = false
+                setChipBackgroundColorResource(R.color.chip_background)
+                setChipStrokeColorResource(R.color.chip_stroke)
+                chipStrokeWidth = resources.displayMetrics.density * 1f
+                setTextColor(
+                    androidx.core.content.ContextCompat.getColor(
+                        this@AddTransactionActivity,
+                        R.color.text_primary
+                    )
+                )
+                setOnClickListener {
+                    etCategory.setText(catName, false)
+                    if (catName == "Інше") {
+                        tilCustomCategory.visibility = View.VISIBLE
+                    } else {
+                        tilCustomCategory.visibility = View.GONE
+                        etCustomCategory.setText("")
+                    }
+                }
+            }
+            chipGroup.addView(chip)
+        }
+    }
+
+    private fun loadPopularCategories(
+        chipGroup: ChipGroup,
+        fallbackCategories: List<String>,
+        etCategory: AutoCompleteTextView,
+        tilCustomCategory: TextInputLayout,
+        etCustomCategory: EditText
+    ) {
+        val uid = auth.currentUser?.uid ?: return
+        db.collection("users").document(uid).collection("transactions")
+            .get()
+            .addOnSuccessListener { snapshot ->
+                if (isFinishing || isDestroyed) return@addOnSuccessListener
+
+                val topUsed = snapshot.toObjects(Transaction::class.java)
+                    .map { it.category.trim() }
+                    .filter { it.isNotBlank() && !it.equals("Інше", ignoreCase = true) }
+                    .groupingBy { it }
+                    .eachCount()
+                    .entries
+                    .sortedByDescending { it.value }
+                    .map { it.key }
+                    .take(7)
+
+                if (topUsed.isEmpty()) return@addOnSuccessListener
+
+                val merged = (topUsed + fallbackCategories.filter { it != "Інше" })
+                    .distinct()
+                    .take(7) + "Інше"
+
+                renderQuickCategoryChips(
+                    chipGroup,
+                    merged,
+                    etCategory,
+                    tilCustomCategory,
+                    etCustomCategory
+                )
             }
     }
 }

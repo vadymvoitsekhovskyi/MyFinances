@@ -77,9 +77,9 @@ object NotificationRepository {
     fun addUpdateNotification(context: Context, versionName: String, changelog: String) {
         val cleanLog = changelog.trim()
         val body = if (cleanLog.isNotBlank()) {
-            "Вийшла версія v$versionName.\n$cleanLog"
+            "\uD83D\uDE80 Вийшла версія v$versionName.\n$cleanLog"
         } else {
-            "Доступна нова версія застосунку v$versionName. Натисніть, щоб переглянути деталі та встановити."
+            "\uD83D\uDD14 Доступна нова версія застосунку v$versionName. Натисніть, щоб переглянути деталі та встановити."
         }
 
         addNotification(

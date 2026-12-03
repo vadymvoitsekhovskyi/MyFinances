@@ -95,7 +95,7 @@ class MainActivity : BaseNetworkActivity() {
     private lateinit var btnToggleFilters: ImageButton
     private lateinit var filterScroll: android.widget.HorizontalScrollView
     private var isFilterPanelVisible = false
-
+    private lateinit var tvHistoryLabel: TextView
     private lateinit var btnFilterType: Button
     private lateinit var btnFilterCategory: Button
     private lateinit var btnFilterSpecificDate: Button
@@ -145,6 +145,7 @@ class MainActivity : BaseNetworkActivity() {
         tvTotalBalance = findViewById(R.id.tvTotalBalance)
         rvTransactions = findViewById(R.id.rvTransactions)
         tvEmptyState = findViewById(R.id.tvEmptyState)
+        tvHistoryLabel = findViewById(R.id.tvHistoryLabel)
         topPanel = findViewById(R.id.topPanel)
         selectionPanel = findViewById(R.id.selectionPanel)
         tvSelectedCount = findViewById(R.id.tvSelectedCount)
@@ -629,14 +630,29 @@ class MainActivity : BaseNetworkActivity() {
             tvEmptyState.visibility = View.GONE
         }
 
-        val hasFilters = currentTypeFilter != "all" ||
+        val hasFilters = hasActiveFilters()
+        updateHistoryLabel(result.size)
+
+        layoutFilterIcons.visibility = if (hasFilters) View.GONE else View.VISIBLE
+        btnResetFilters.visibility = if (hasFilters) View.VISIBLE else View.GONE
+    }
+
+    private fun hasActiveFilters(): Boolean {
+        return currentTypeFilter != "all" ||
                 currentCategoryFilter != "all" ||
                 currentSpecificDateFilter != null ||
                 currentSearchQuery.isNotBlank() ||
                 currentSortOrder != "desc"
+    }
 
-        layoutFilterIcons.visibility = if (hasFilters) View.GONE else View.VISIBLE
-        btnResetFilters.visibility = if (hasFilters) View.VISIBLE else View.GONE
+    private fun updateHistoryLabel(filteredCount: Int) {
+        val countToShow = if (hasActiveFilters()) {
+            filteredCount
+        } else {
+            val totalActive = rawAllTransactions.count { it.id !in pendingDeleteIds }
+            if (rawAllTransactions.isNotEmpty()) totalActive else filteredCount
+        }
+        tvHistoryLabel.text = "Знайдено: $countToShow"
     }
 
     private fun resetFilters() {
@@ -832,6 +848,10 @@ class MainActivity : BaseNetworkActivity() {
         }
 
         WeeklyFinanceAnalyzer.checkAndGenerateWeeklyReport(this, rawAllTransactions)
+
+        if (::transactionAdapter.isInitialized) {
+            updateHistoryLabel(transactionAdapter.itemCount)
+        }
     }
 
     private fun loadTransactions() {
