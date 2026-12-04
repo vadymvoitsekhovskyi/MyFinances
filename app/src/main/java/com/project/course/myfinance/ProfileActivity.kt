@@ -76,17 +76,26 @@ class ProfileActivity : BaseNetworkActivity() {
     private var defaultLetterTextColor: android.content.res.ColorStateList? = null
     private var currentAvatarBgColor: String? = null
 
-    private val cropImageLauncher = registerForActivityResult(CropImageContract()) { result ->
-        if (result.isSuccessful) {
-            val uriContent = result.uriContent
-            uriContent?.let { saveAvatarToFirestoreAsBase64(it) }
-        } else {
-            val exception = result.error
-            if (exception != null) {
-                Toast.makeText(this, "Помилка редагування фото", Toast.LENGTH_SHORT).show()
+    private var tempCameraUri: Uri? = null
+
+    private val avatarEditorLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == Activity.RESULT_OK) {
+                result.data?.data?.let { saveAvatarToFirestoreAsBase64(it) }
             }
         }
-    }
+
+    private val pickGalleryAvatarLauncher =
+        registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+            uri?.let { openAvatarEditor(it) }
+        }
+
+    private val takeCameraAvatarLauncher =
+        registerForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+            if (success) {
+                tempCameraUri?.let { openAvatarEditor(it) }
+            }
+        }
 
     private val exportLauncher =
         registerForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri: Uri? ->
@@ -888,7 +897,7 @@ class ProfileActivity : BaseNetworkActivity() {
     private fun showAvatarOptionsDialog() {
         val hasPhoto = ivBigProfile.visibility == View.VISIBLE
         val options = if (hasPhoto) {
-            arrayOf("Редагувати", "Видалити")
+            arrayOf("Редагувати поточне", "Обрати нове фото", "Видалити")
         } else {
             arrayOf("Встановити фото", "Колір фону")
         }
@@ -898,12 +907,13 @@ class ProfileActivity : BaseNetworkActivity() {
             .setItems(options) { _, which ->
                 if (hasPhoto) {
                     when (which) {
-                        0 -> launchCropper()
-                        1 -> deleteAvatar()
+                        0 -> editCurrentAvatar()
+                        1 -> showImageSourceDialog()
+                        2 -> deleteAvatar()
                     }
                 } else {
                     when (which) {
-                        0 -> launchCropper()
+                        0 -> showImageSourceDialog()
                         1 -> showAvatarColorPickerDialog()
                     }
                 }
@@ -1030,19 +1040,60 @@ class ProfileActivity : BaseNetworkActivity() {
         }
     }
 
-    private fun launchCropper() {
-        cropImageLauncher.launch(
-            CropImageContractOptions(
-                uri = null,
-                cropImageOptions = CropImageOptions(
-                    imageSourceIncludeGallery = true,
-                    imageSourceIncludeCamera = true,
-                    aspectRatioX = 1,
-                    aspectRatioY = 1,
-                    fixAspectRatio = true
-                )
+    private fun showImageSourceDialog() {
+        val sources = arrayOf("Галерея", "Камера")
+        AlertDialog.Builder(this)
+            .setTitle("Оберіть джерело фото")
+            .setItems(sources) { _, which ->
+                when (which) {
+                    0 -> pickGalleryAvatarLauncher.launch("image/*")
+                    1 -> {
+                        val tempFile = File(filesDir, "camera_avatar_temp.jpg")
+                        val uri = FileProvider.getUriForFile(
+                            this,
+                            "${packageName}.fileprovider",
+                            tempFile
+                        )
+                        tempCameraUri = uri
+                        takeCameraAvatarLauncher.launch(uri)
+                    }
+                }
+            }
+            .show()
+    }
+
+    private fun editCurrentAvatar() {
+        val drawable = ivBigProfile.drawable as? android.graphics.drawable.BitmapDrawable
+        val bitmap = drawable?.bitmap
+        if (bitmap == null) {
+            showImageSourceDialog()
+            return
+        }
+
+        val tempFile = File(filesDir, "current_avatar_edit.jpg")
+        val isSaved = runCatching {
+            tempFile.outputStream().use { out ->
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 100, out)
+            }
+        }.isSuccess
+
+        if (isSaved) {
+            val uri = FileProvider.getUriForFile(
+                this,
+                "${packageName}.fileprovider",
+                tempFile
             )
-        )
+            openAvatarEditor(uri)
+        } else {
+            showImageSourceDialog()
+        }
+    }
+
+    private fun openAvatarEditor(sourceUri: Uri) {
+        val intent = Intent(this, AvatarEditorActivity::class.java).apply {
+            putExtra(AvatarEditorActivity.EXTRA_IMAGE_URI, sourceUri)
+        }
+        avatarEditorLauncher.launch(intent)
     }
 
     private fun saveAvatarToFirestoreAsBase64(imageUri: Uri) {
