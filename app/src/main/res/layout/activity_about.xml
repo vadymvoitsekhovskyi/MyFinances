@@ -54,7 +54,6 @@
             android:orientation="vertical"
             android:paddingTop="4dp">
 
-            <!-- HERO КАРТКА -->
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -101,13 +100,12 @@
                         android:layout_marginTop="12dp"
                         android:gravity="center"
                         android:lineSpacingExtra="2dp"
-                        android:text="Персональний фінансовий застосунок нового покоління для швидкого обліку доходів і витрат, детальної візуальної аналітики з контролем зарплатних циклів, роботи з курсами НБУ, автоматичного резервного копіювання та безпечного хмарного зберігання даних."
+                        android:text="Персональний фінансовий застосунок нового покоління для швидкого обліку доходів і витрат, детальної візуальної аналітики з контролем зарплатних циклів, щотижневих звітів, роботи з курсами НБУ, автоматичного резервного копіювання та безпечного хмарного зберігання даних."
                         android:textColor="#E8F5E9"
                         android:textSize="14sp" />
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
 
-            <!-- 1. ОБЛІК ТРАНЗАКЦІЙ ТА ГОЛОВНИЙ ЕКРАН -->
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -197,7 +195,6 @@
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
 
-            <!-- 2. РЕДАГУВАННЯ, СВАЙПИ ТА БЕЗПЕЧНЕ ВИДАЛЕННЯ -->
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -259,7 +256,6 @@
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
 
-            <!-- 3. АНАЛІТИКА, КОНТРОЛЬ ЗАРПЛАТИ ТА ВІЗУАЛЬНІ ЗВІТИ -->
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -306,7 +302,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
                         android:lineSpacingExtra="3dp"
-                        android:text="• Історичний баланс та ключові метрики — відображення зафіксованого балансу на кінець обраного дня чи періоду (з приховуванням за маскою «••••• ₴»), підрахунок чистого результату (профіцит або дефіцит), середніх витрат на день і визначення найбільшої категорії витрат."
+                        android:text="• Історичний баланс, метрики та підказки — відображення зафіксованого балансу на кінець обраного дня чи періоду (з приховуванням за маскою «••••• ₴»), підрахунок чистого результату (профіцит або дефіцит), середніх витрат на день, визначення найбільшої категорії витрат та персональні текстові рекомендації."
                         android:textColor="@color/text_secondary"
                         android:textSize="14sp" />
 
@@ -321,7 +317,6 @@
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
 
-            <!-- 4. КУРСИ НБУ ТА КОНВЕРТЕР ВАЛЮТ -->
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -374,7 +369,58 @@
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
 
-            <!-- 5. ПРОФІЛЬ, АВАТАРКА ТА РЕЗЕРВНІ КОПІЇ -->
+            <androidx.cardview.widget.CardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                app:cardBackgroundColor="@android:color/transparent"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_glossy_card"
+                    android:orientation="vertical"
+                    android:padding="18dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Центр сповіщень та тижнева аналітика"
+                        android:textColor="@color/text_primary"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:lineSpacingExtra="3dp"
+                        android:text="• Щотижневі фінансові зведення — автоматичний підсумок доходів і витрат за тиждень із порівнянням динаміки відносно попереднього періоду, підрахунком чистого результату та визначенням головної категорії витрат."
+                        android:textColor="@color/text_secondary"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:lineSpacingExtra="3dp"
+                        android:text="• Інтерактивна стрічка повідомлень — індикатор непрочитаних сповіщень на головному екрані, окремі вкладки «Активні» та «Прочитані», детальний перегляд списку змін релізу та позначення всіх повідомлень прочитаними в один дотик."
+                        android:textColor="@color/text_secondary"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:lineSpacingExtra="3dp"
+                        android:text="• Кошик сповіщень (30 днів) — видалені повідомлення переносяться у «Кошик», звідки їх можна відновити назад або остаточно очистити протягом 30 днів до автоматичного видалення."
+                        android:textColor="@color/text_secondary"
+                        android:textSize="14sp" />
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
+
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -412,7 +458,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
                         android:lineSpacingExtra="3dp"
-                        android:text="• Керування аватаркою — вибір фото з галереї або камери з квадратним кадруванням (1:1), збереження у хмару, видалення фото та перегляд на весь екран при довгому утриманні."
+                        android:text="• Керування аватаркою — вибір фото з галереї або камери з квадратним кадруванням (1:1), збереження у хмару, налаштування кольорової палітри фону для аватара з ініціалами, видалення фото та перегляд на весь екран при довгому утриманні."
                         android:textColor="@color/text_secondary"
                         android:textSize="14sp" />
 
@@ -445,7 +491,6 @@
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
 
-            <!-- 6. БЕЗПЕКА, ТЕМИ, АВТООНОВЛЕННЯ ТА СТАБІЛЬНІСТЬ -->
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

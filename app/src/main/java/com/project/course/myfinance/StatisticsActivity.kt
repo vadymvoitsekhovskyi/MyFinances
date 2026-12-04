@@ -1115,6 +1115,11 @@ class StatisticsActivity : BaseNetworkActivity() {
             cornerRadius = 8 * density
             setColor(barColor)
         }
+
+        (viewSalaryProgressFill.parent as? View)?.apply { clipToOutline = true;
+            background = GradientDrawable().apply { cornerRadius = 8 * resources.displayMetrics.density;
+                setColor(ContextCompat.getColor(this@StatisticsActivity, R.color.divider_color)) } }
+
         viewSalaryProgressEmpty.layoutParams =
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, emptyFraction)
     }
