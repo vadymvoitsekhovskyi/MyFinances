@@ -10,6 +10,7 @@ import com.google.gson.reflect.TypeToken
 object NotificationRepository {
     private const val PREFS_NAME = "app_notifications_prefs"
     private const val MAX_NOTIFICATIONS = 100
+    private const val THIRTY_DAYS_MS = 30L * 24 * 60 * 60 * 1000
     private val gson = Gson()
 
     private val _notifications = MutableLiveData<List<AppNotification>>(emptyList())
@@ -17,13 +18,15 @@ object NotificationRepository {
 
     private val _unreadCount = MutableLiveData(0)
     val unreadCount: LiveData<Int> = _unreadCount
-
+    private val _deletedNotifications = MutableLiveData<List<AppNotification>>(emptyList())
+    val deletedNotifications: LiveData<List<AppNotification>> = _deletedNotifications
     private var loadedForUid: String? = null
 
     private fun currentUid(): String =
         FirebaseAuth.getInstance().currentUser?.uid ?: "guest"
 
     private fun storageKey(uid: String): String = "notifications_$uid"
+    private fun deletedStorageKey(uid: String): String = "deleted_notifications_$uid"
 
     @Synchronized
     fun ensureLoaded(context: Context) {
@@ -53,6 +56,28 @@ object NotificationRepository {
 
         val sorted = list.sortedByDescending { it.timestamp }
         publish(sorted)
+
+        val rawDeletedJson = prefs.getString(deletedStorageKey(uid), null)
+        val deletedList: List<AppNotification> = if (rawDeletedJson.isNullOrBlank()) {
+            emptyList()
+        } else {
+            try {
+                val type = object : TypeToken<List<AppNotification>>() {}.type
+                gson.fromJson<List<AppNotification>>(rawDeletedJson, type) ?: emptyList()
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+
+        val now = System.currentTimeMillis()
+        val validDeleted = deletedList
+            .filter { now - (it.deletedAt ?: now) < THIRTY_DAYS_MS }
+            .sortedByDescending { it.deletedAt ?: it.timestamp }
+
+        if (validDeleted.size != deletedList.size) {
+            prefs.edit().putString(deletedStorageKey(uid), gson.toJson(validDeleted)).apply()
+        }
+        _deletedNotifications.postValue(validDeleted)
     }
 
     @Synchronized
@@ -60,8 +85,11 @@ object NotificationRepository {
         ensureLoaded(context)
         val currentList = _notifications.value.orEmpty()
 
+        val currentDeleted = purgeExpiredDeleted(context)
+
         if (notification.uniqueKey.isNotBlank() &&
-            currentList.any { it.uniqueKey == notification.uniqueKey }
+            (currentList.any { it.uniqueKey == notification.uniqueKey } ||
+                    currentDeleted.any { it.uniqueKey == notification.uniqueKey })
         ) {
             return false
         }
@@ -114,16 +142,130 @@ object NotificationRepository {
     }
 
     @Synchronized
-    fun deleteNotification(context: Context, id: String) {
+    fun markAsUnread(context: Context, ids: Collection<String>) {
+        if (ids.isEmpty()) return
         ensureLoaded(context)
-        val updated = _notifications.value.orEmpty().filterNot { it.id == id }
+        val idSet = ids.toSet()
+        val updated = _notifications.value.orEmpty().map {
+            if (it.id in idSet && it.isRead) it.copy(isRead = false) else it
+        }
         saveAndPublish(context, updated)
+    }
+
+    @Synchronized
+    fun deleteNotification(context: Context, id: String) {
+        deleteNotifications(context, listOf(id))
+    }
+
+    @Synchronized
+    fun deleteNotifications(context: Context, ids: Collection<String>) {
+        if (ids.isEmpty()) return
+        ensureLoaded(context)
+        val idSet = ids.toSet()
+        val currentActive = _notifications.value.orEmpty()
+        val toMove = currentActive.filter { it.id in idSet }
+        if (toMove.isEmpty()) return
+
+        val now = System.currentTimeMillis()
+        val remainingActive = currentActive.filterNot { it.id in idSet }
+        val currentDeleted = purgeExpiredDeleted(context)
+        val updatedDeleted = (toMove.map { it.copy(deletedAt = now) } + currentDeleted)
+            .sortedByDescending { it.deletedAt ?: it.timestamp }
+
+        saveAndPublish(context, remainingActive)
+        saveAndPublishDeleted(context, updatedDeleted)
     }
 
     @Synchronized
     fun deleteAllNotifications(context: Context) {
         ensureLoaded(context)
+        val currentActive = _notifications.value.orEmpty()
+        if (currentActive.isEmpty()) return
+
+        val now = System.currentTimeMillis()
+        val currentDeleted = purgeExpiredDeleted(context)
+        val updatedDeleted = (currentActive.map { it.copy(deletedAt = now) } + currentDeleted)
+            .sortedByDescending { it.deletedAt ?: it.timestamp }
+
         saveAndPublish(context, emptyList())
+        saveAndPublishDeleted(context, updatedDeleted)
+    }
+
+    @Synchronized
+    fun restoreNotification(context: Context, id: String) {
+        restoreNotifications(context, listOf(id))
+    }
+
+    @Synchronized
+    fun restoreNotifications(context: Context, ids: Collection<String>) {
+        if (ids.isEmpty()) return
+        ensureLoaded(context)
+        val idSet = ids.toSet()
+        val currentDeleted = purgeExpiredDeleted(context)
+        val toRestore = currentDeleted.filter { it.id in idSet }
+        if (toRestore.isEmpty()) return
+
+        val remainingDeleted = currentDeleted.filterNot { it.id in idSet }
+        val updatedActive = (toRestore.map { it.copy(deletedAt = null) } + _notifications.value.orEmpty())
+            .sortedByDescending { it.timestamp }
+            .take(MAX_NOTIFICATIONS)
+
+        saveAndPublish(context, updatedActive)
+        saveAndPublishDeleted(context, remainingDeleted)
+    }
+
+    @Synchronized
+    fun restoreAllNotifications(context: Context) {
+        ensureLoaded(context)
+        val currentDeleted = purgeExpiredDeleted(context)
+        if (currentDeleted.isEmpty()) return
+
+        val updatedActive = (currentDeleted.map { it.copy(deletedAt = null) } + _notifications.value.orEmpty())
+            .sortedByDescending { it.timestamp }
+            .take(MAX_NOTIFICATIONS)
+
+        saveAndPublish(context, updatedActive)
+        saveAndPublishDeleted(context, emptyList())
+    }
+
+    @Synchronized
+    fun permanentlyDeleteNotification(context: Context, id: String) {
+        permanentlyDeleteNotifications(context, listOf(id))
+    }
+
+    @Synchronized
+    fun permanentlyDeleteNotifications(context: Context, ids: Collection<String>) {
+        if (ids.isEmpty()) return
+        ensureLoaded(context)
+        val idSet = ids.toSet()
+        val updatedDeleted = purgeExpiredDeleted(context).filterNot { it.id in idSet }
+        saveAndPublishDeleted(context, updatedDeleted)
+    }
+
+    @Synchronized
+    fun permanentlyDeleteAllNotifications(context: Context) {
+        ensureLoaded(context)
+        saveAndPublishDeleted(context, emptyList())
+    }
+
+    private fun purgeExpiredDeleted(context: Context): List<AppNotification> {
+        val now = System.currentTimeMillis()
+        val current = _deletedNotifications.value.orEmpty()
+        val valid = current.filter { now - (it.deletedAt ?: now) < THIRTY_DAYS_MS }
+        if (valid.size != current.size) {
+            saveAndPublishDeleted(context, valid)
+        }
+        return valid
+    }
+
+    private fun saveAndPublishDeleted(context: Context, list: List<AppNotification>) {
+        val uid = currentUid()
+        loadedForUid = uid
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(deletedStorageKey(uid), gson.toJson(list))
+            .apply()
+        _deletedNotifications.postValue(list)
     }
 
     private fun saveAndPublish(context: Context, list: List<AppNotification>) {

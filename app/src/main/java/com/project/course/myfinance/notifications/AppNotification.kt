@@ -9,7 +9,8 @@ data class AppNotification(
     val message: String = "",
     val timestamp: Long = System.currentTimeMillis(),
     val isRead: Boolean = false,
-    val uniqueKey: String = ""
+    val uniqueKey: String = "",
+    val deletedAt: Long? = null
 ) {
     companion object {
         const val TYPE_APP_UPDATE = "app_update"
