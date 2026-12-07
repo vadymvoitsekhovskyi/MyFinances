@@ -138,11 +138,19 @@ class StatisticsActivity : BaseNetworkActivity() {
 
         currentUsdRate = intent.getDoubleExtra("EXTRA_USD_RATE", 0.0)
         currentEurRate = intent.getDoubleExtra("EXTRA_EUR_RATE", 0.0)
+        val currentUsdBuy = intent.getDoubleExtra("EXTRA_USD_BUY", 0.0)
+        val currentUsdSell = intent.getDoubleExtra("EXTRA_USD_SELL", 0.0)
+        val currentEurBuy = intent.getDoubleExtra("EXTRA_EUR_BUY", 0.0)
+        val currentEurSell = intent.getDoubleExtra("EXTRA_EUR_SELL", 0.0)
 
         findViewById<ImageButton>(R.id.btnCurrency).setOnClickListener {
             val currencyIntent = Intent(this, CurrencyActivity::class.java).apply {
                 putExtra("EXTRA_USD_RATE", currentUsdRate)
                 putExtra("EXTRA_EUR_RATE", currentEurRate)
+                putExtra("EXTRA_USD_BUY", currentUsdBuy)
+                putExtra("EXTRA_USD_SELL", currentUsdSell)
+                putExtra("EXTRA_EUR_BUY", currentEurBuy)
+                putExtra("EXTRA_EUR_SELL", currentEurSell)
             }
             startActivity(currencyIntent)
         }
@@ -1116,9 +1124,13 @@ class StatisticsActivity : BaseNetworkActivity() {
             setColor(barColor)
         }
 
-        (viewSalaryProgressFill.parent as? View)?.apply { clipToOutline = true;
-            background = GradientDrawable().apply { cornerRadius = 8 * resources.displayMetrics.density;
-                setColor(ContextCompat.getColor(this@StatisticsActivity, R.color.divider_color)) } }
+        (viewSalaryProgressFill.parent as? View)?.apply {
+            clipToOutline = true;
+            background = GradientDrawable().apply {
+                cornerRadius = 8 * resources.displayMetrics.density;
+                setColor(ContextCompat.getColor(this@StatisticsActivity, R.color.divider_color))
+            }
+        }
 
         viewSalaryProgressEmpty.layoutParams =
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, emptyFraction)
@@ -1273,7 +1285,6 @@ class StatisticsActivity : BaseNetworkActivity() {
                 }
             }
 
-            // 1. Шапка картки: дати + статус
             val headerRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -1343,7 +1354,6 @@ class StatisticsActivity : BaseNetworkActivity() {
 
             card.addView(headerRow)
 
-            // Розділювач
             val divider = View(this).apply {
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
@@ -1356,7 +1366,6 @@ class StatisticsActivity : BaseNetworkActivity() {
             }
             card.addView(divider)
 
-            // 2. Дві колонки: Зарплата та Витрати
             val amountsRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
             }
@@ -1426,7 +1435,6 @@ class StatisticsActivity : BaseNetworkActivity() {
             amountsRow.addView(expenseCol)
             card.addView(amountsRow)
 
-            // 3. Шкала витрат від зарплати
             val barColor = when {
                 spentPercent > 100.0 -> ContextCompat.getColor(this, R.color.dark_red)
                 spentPercent >= 80.0 -> Color.parseColor("#EF6C00")
@@ -1474,7 +1482,6 @@ class StatisticsActivity : BaseNetworkActivity() {
             progressTrack.addView(emptyView)
             card.addView(progressTrack)
 
-            // 4. Нижній рядок: чистий підсумок + відсоток
             val footerRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL

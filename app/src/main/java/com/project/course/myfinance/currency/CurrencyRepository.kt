@@ -23,12 +23,35 @@ data class NbuExchangeDto(
     @SerializedName("exchangedate") val exchangeDate: String
 )
 
+data class PrivatBankRateDto(
+    @SerializedName("ccy") val ccy: String,
+    @SerializedName("base_ccy") val baseCcy: String,
+    @SerializedName("buy") val buy: String,
+    @SerializedName("sale") val sale: String
+)
+
+data class MonobankRateDto(
+    @SerializedName("currencyCodeA") val currencyCodeA: Int,
+    @SerializedName("currencyCodeB") val currencyCodeB: Int,
+    @SerializedName("date") val date: Long,
+    @SerializedName("rateBuy") val rateBuy: Double,
+    @SerializedName("rateSell") val rateSell: Double
+)
+
 data class CurrencyRate(
-    val code: String, val name: String, val rate: Double, val date: String
+    val code: String,
+    val name: String,
+    val rate: Double,
+    val buyRate: Double = rate,
+    val sellRate: Double = rate,
+    val date: String,
+    val source: String = "НБУ"
 )
 
 data class HistoricalRatePoint(
-    val dateLabel: String, val fullDate: String, val rate: Double
+    val dateLabel: String,
+    val fullDate: String,
+    val rate: Double
 )
 
 object CurrencyRepository {
@@ -36,21 +59,112 @@ object CurrencyRepository {
     private val kyivTz = TimeZone.getTimeZone("Europe/Kyiv")
     private val supportedCodes = listOf("USD", "EUR", "PLN", "GBP", "CHF")
 
-    suspend fun fetchCurrentRates(): List<CurrencyRate> = withContext(Dispatchers.IO) {
-        try {
+    private var cachedCommercialRates: Map<String, Triple<Double, Double, String>> = emptyMap()
+    private var lastCommercialFetchTime: Long = 0L
+    private const val CACHE_TTL_MS = 5 * 60 * 1000L
+
+    suspend fun fetchCurrentRates(): List<CurrencyRate> = coroutineScope {
+        val nbuDeferred = async(Dispatchers.IO) { fetchNbuRates() }
+        val commercialDeferred = async(Dispatchers.IO) { fetchCommercialBuySellRates() }
+
+        val nbuItems = nbuDeferred.await()
+        val commercialMap = commercialDeferred.await()
+
+        nbuItems.filter { it.code in supportedCodes }
+            .sortedBy { supportedCodes.indexOf(it.code) }
+            .map { nbu ->
+                val commercial = commercialMap[nbu.code]
+                CurrencyRate(
+                    code = nbu.code,
+                    name = nbu.name,
+                    rate = nbu.rate,
+                    buyRate = commercial?.first ?: nbu.rate,
+                    sellRate = commercial?.second ?: nbu.rate,
+                    date = nbu.exchangeDate,
+                    source = commercial?.third ?: "НБУ"
+                )
+            }
+    }
+
+    private fun fetchNbuRates(): List<NbuExchangeDto> {
+        return try {
             val json =
                 getRequest("https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?json")
             val type = object : TypeToken<List<NbuExchangeDto>>() {}.type
-            val items: List<NbuExchangeDto> = gson.fromJson(json, type) ?: emptyList()
-
-            items.filter { it.code in supportedCodes }.sortedBy { supportedCodes.indexOf(it.code) }
-                .map {
-                    CurrencyRate(
-                        code = it.code, name = it.name, rate = it.rate, date = it.exchangeDate
-                    )
-                }
+            gson.fromJson(json, type) ?: emptyList()
         } catch (e: Exception) {
             emptyList()
+        }
+    }
+
+    private fun fetchCommercialBuySellRates(): Map<String, Triple<Double, Double, String>> {
+        val now = System.currentTimeMillis()
+        if (cachedCommercialRates.isNotEmpty() && (now - lastCommercialFetchTime) < CACHE_TTL_MS) {
+            return cachedCommercialRates
+        }
+
+        val privatResult = fetchFromPrivatBank()
+        if (privatResult.isNotEmpty()) {
+            cachedCommercialRates = privatResult
+            lastCommercialFetchTime = now
+            return privatResult
+        }
+
+        val monoResult = fetchFromMonobank()
+        if (monoResult.isNotEmpty()) {
+            cachedCommercialRates = monoResult
+            lastCommercialFetchTime = now
+            return monoResult
+        }
+
+        return cachedCommercialRates
+    }
+
+    private fun fetchFromPrivatBank(): Map<String, Triple<Double, Double, String>> {
+        return try {
+            val json =
+                getRequest("https://api.privatbank.ua/p24api/pubinfo?json&exchange&coursid=5")
+            val type = object : TypeToken<List<PrivatBankRateDto>>() {}.type
+            val items: List<PrivatBankRateDto> = gson.fromJson(json, type) ?: emptyList()
+
+            val result = mutableMapOf<String, Triple<Double, Double, String>>()
+            for (item in items) {
+                if (item.baseCcy == "UAH" && (item.ccy == "USD" || item.ccy == "EUR")) {
+                    val buy = item.buy.toDoubleOrNull()
+                    val sale = item.sale.toDoubleOrNull()
+                    if (buy != null && sale != null && buy > 0 && sale > 0) {
+                        result[item.ccy] = Triple(buy, sale, "ПриватБанк")
+                    }
+                }
+            }
+            result
+        } catch (e: Exception) {
+            emptyMap()
+        }
+    }
+
+    private fun fetchFromMonobank(): Map<String, Triple<Double, Double, String>> {
+        return try {
+            val json = getRequest("https://api.monobank.ua/bank/currency")
+            val type = object : TypeToken<List<MonobankRateDto>>() {}.type
+            val items: List<MonobankRateDto> = gson.fromJson(json, type) ?: emptyList()
+
+            val result = mutableMapOf<String, Triple<Double, Double, String>>()
+            for (item in items) {
+                if (item.currencyCodeB == 980 && item.rateBuy > 0 && item.rateSell > 0) {
+                    val code = when (item.currencyCodeA) {
+                        840 -> "USD"
+                        978 -> "EUR"
+                        else -> null
+                    }
+                    if (code != null) {
+                        result[code] = Triple(item.rateBuy, item.rateSell, "Monobank")
+                    }
+                }
+            }
+            result
+        } catch (e: Exception) {
+            emptyMap()
         }
     }
 

@@ -62,6 +62,10 @@ class MainActivity : BaseNetworkActivity() {
     private lateinit var tvEurRate: TextView
     private var currentUsdRate: Double = 0.0
     private var currentEurRate: Double = 0.0
+    private var currentUsdBuy: Double = 0.0
+    private var currentUsdSell: Double = 0.0
+    private var currentEurBuy: Double = 0.0
+    private var currentEurSell: Double = 0.0
     private lateinit var mainContent: androidx.constraintlayout.widget.ConstraintLayout
     private var allAvailableCategories = listOf<String>()
     private lateinit var btnResetFilters: TextView
@@ -236,6 +240,10 @@ class MainActivity : BaseNetworkActivity() {
             val intent = Intent(this, StatisticsActivity::class.java).apply {
                 putExtra("EXTRA_USD_RATE", currentUsdRate)
                 putExtra("EXTRA_EUR_RATE", currentEurRate)
+                putExtra("EXTRA_USD_BUY", currentUsdBuy)
+                putExtra("EXTRA_USD_SELL", currentUsdSell)
+                putExtra("EXTRA_EUR_BUY", currentEurBuy)
+                putExtra("EXTRA_EUR_SELL", currentEurSell)
             }
             startActivity(intent)
         }
@@ -405,14 +413,29 @@ class MainActivity : BaseNetworkActivity() {
     private fun loadCurrencyRates() {
         lifecycleScope.launch {
             val rates = CurrencyRepository.fetchCurrentRates()
-            val usd = rates.find { it.code == "USD" }?.rate
-            val eur = rates.find { it.code == "EUR" }?.rate
+            val usd = rates.find { it.code == "USD" }
+            val eur = rates.find { it.code == "EUR" }
 
             if (usd != null && eur != null) {
-                currentUsdRate = usd
-                currentEurRate = eur
-                tvUsdRate.text = String.format(Locale.US, "\uD83C\uDDFA\uD83C\uDDF8 %.2f ₴", usd)
-                tvEurRate.text = String.format(Locale.US, "\uD83C\uDDEA\uD83C\uDDFA %.2f ₴", eur)
+                currentUsdRate = usd.rate
+                currentEurRate = eur.rate
+                currentUsdBuy = usd.buyRate
+                currentUsdSell = usd.sellRate
+                currentEurBuy = eur.buyRate
+                currentEurSell = eur.sellRate
+
+                tvUsdRate.text = String.format(
+                    Locale.US,
+                    "\uD83C\uDDFA\uD83C\uDDF8 %.2f / %.2f",
+                    usd.buyRate,
+                    usd.sellRate
+                )
+                tvEurRate.text = String.format(
+                    Locale.US,
+                    "\uD83C\uDDEA\uD83C\uDDFA %.2f / %.2f ₴",
+                    eur.buyRate,
+                    eur.sellRate
+                )
             }
         }
     }
@@ -431,7 +454,12 @@ class MainActivity : BaseNetworkActivity() {
         val density = resources.displayMetrics.density
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding((24 * density).toInt(), (16 * density).toInt(), (24 * density).toInt(), (4 * density).toInt())
+            setPadding(
+                (24 * density).toInt(),
+                (16 * density).toInt(),
+                (24 * density).toInt(),
+                (4 * density).toInt()
+            )
         }
 
         val tilSearch = com.google.android.material.textfield.TextInputLayout(
@@ -440,17 +468,19 @@ class MainActivity : BaseNetworkActivity() {
             com.google.android.material.R.attr.textInputOutlinedStyle
         ).apply {
             hint = "Категорія, коментар або сума"
-            boxStrokeColor = androidx.core.content.ContextCompat.getColor(this@MainActivity, R.color.dark_green)
+            boxStrokeColor =
+                androidx.core.content.ContextCompat.getColor(this@MainActivity, R.color.dark_green)
             setBoxCornerRadii(12f * density, 12f * density, 12f * density, 12f * density)
             endIconMode = com.google.android.material.textfield.TextInputLayout.END_ICON_CLEAR_TEXT
         }
 
-        val input = com.google.android.material.textfield.TextInputEditText(tilSearch.context).apply {
-            setText(currentSearchQuery)
-            setSelection(currentSearchQuery.length)
-            isSingleLine = true
-            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
-        }
+        val input =
+            com.google.android.material.textfield.TextInputEditText(tilSearch.context).apply {
+                setText(currentSearchQuery)
+                setSelection(currentSearchQuery.length)
+                isSingleLine = true
+                imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
+            }
 
         tilSearch.addView(input)
         layout.addView(tilSearch)
@@ -685,10 +715,20 @@ class MainActivity : BaseNetworkActivity() {
         for ((button, isActive) in buttons) {
             if (isActive) {
                 button.setBackgroundResource(R.drawable.bg_glossy_green)
-                button.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.white_soft))
+                button.setTextColor(
+                    androidx.core.content.ContextCompat.getColor(
+                        this,
+                        R.color.white_soft
+                    )
+                )
             } else {
                 button.setBackgroundResource(R.drawable.bg_glossy_outline)
-                button.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.text_secondary))
+                button.setTextColor(
+                    androidx.core.content.ContextCompat.getColor(
+                        this,
+                        R.color.text_secondary
+                    )
+                )
             }
         }
     }

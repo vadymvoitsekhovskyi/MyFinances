@@ -196,26 +196,28 @@
                             android:id="@+id/tvUsdRate"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="🇺🇸 — ₴"
+                            android:maxLines="1"
+                            android:text="🇺🇸 — / —"
                             android:textColor="#E8F5E9"
-                            android:textSize="16sp"
+                            android:textSize="13.5sp"
                             android:textStyle="bold" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginHorizontal="8dp"
+                            android:layout_marginHorizontal="6dp"
                             android:text="•"
                             android:textColor="#A5D6A7"
-                            android:textSize="16sp" />
+                            android:textSize="14sp" />
 
                         <TextView
                             android:id="@+id/tvEurRate"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="🇪🇺 — ₴"
+                            android:maxLines="1"
+                            android:text="🇪🇺 — / — ₴"
                             android:textColor="#E8F5E9"
-                            android:textSize="16sp"
+                            android:textSize="13.5sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 

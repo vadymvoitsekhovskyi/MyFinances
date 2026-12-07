@@ -1,11 +1,11 @@
 package com.project.course.myfinance
 
+import android.R.attr.timeZone
 import android.graphics.Color
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.AutoCompleteTextView
@@ -15,7 +15,6 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.github.mikephil.charting.charts.LineChart
@@ -25,14 +24,23 @@ import com.github.mikephil.charting.data.LineData
 import com.github.mikephil.charting.data.LineDataSet
 import com.github.mikephil.charting.formatter.IndexAxisValueFormatter
 import com.google.android.material.textfield.TextInputEditText
+import com.project.course.myfinance.currency.CurrencyRate
 import com.project.course.myfinance.currency.CurrencyRepository
 import com.project.course.myfinance.currency.HistoricalRatePoint
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 class CurrencyActivity : BaseNetworkActivity() {
-    private lateinit var tvCardUsd: TextView
-    private lateinit var tvCardEur: TextView
+    private lateinit var tvRateSourceTitle: TextView
+    private lateinit var tvCardUsdBuy: TextView
+    private lateinit var tvCardUsdSell: TextView
+    private lateinit var tvCardUsdNbu: TextView
+    private lateinit var tvCardEurBuy: TextView
+    private lateinit var tvCardEurSell: TextView
+    private lateinit var tvCardEurNbu: TextView
     private lateinit var tvRateDate: TextView
     private lateinit var etConvertAmount: TextInputEditText
     private lateinit var actvFromCurrency: AutoCompleteTextView
@@ -44,7 +52,10 @@ class CurrencyActivity : BaseNetworkActivity() {
     private lateinit var currencyLineChart: LineChart
     private lateinit var layoutRateHistoryList: LinearLayout
     private lateinit var progressBar: ProgressBar
-    private val ratesToUah = mutableMapOf("UAH" to 1.0)
+
+    private val ratesMap = mutableMapOf(
+        "UAH" to CurrencyRate("UAH", "Гривня", 1.0, 1.0, 1.0, "", "UAH")
+    )
     private var selectedHistoryCurrency = "USD"
 
     override fun onNetworkRestored() {
@@ -57,8 +68,13 @@ class CurrencyActivity : BaseNetworkActivity() {
 
         findViewById<ImageView>(R.id.btnBack).setOnClickListener { finish() }
 
-        tvCardUsd = findViewById(R.id.tvCardUsd)
-        tvCardEur = findViewById(R.id.tvCardEur)
+        tvRateSourceTitle = findViewById(R.id.tvRateSourceTitle)
+        tvCardUsdBuy = findViewById(R.id.tvCardUsdBuy)
+        tvCardUsdSell = findViewById(R.id.tvCardUsdSell)
+        tvCardUsdNbu = findViewById(R.id.tvCardUsdNbu)
+        tvCardEurBuy = findViewById(R.id.tvCardEurBuy)
+        tvCardEurSell = findViewById(R.id.tvCardEurSell)
+        tvCardEurNbu = findViewById(R.id.tvCardEurNbu)
         tvRateDate = findViewById(R.id.tvRateDate)
         etConvertAmount = findViewById(R.id.etConvertAmount)
         actvFromCurrency = findViewById(R.id.actvFromCurrency)
@@ -72,14 +88,33 @@ class CurrencyActivity : BaseNetworkActivity() {
         progressBar = findViewById(R.id.progressBar)
 
         val passedUsd = intent.getDoubleExtra("EXTRA_USD_RATE", 0.0)
+        val passedUsdBuy = intent.getDoubleExtra("EXTRA_USD_BUY", passedUsd)
+        val passedUsdSell = intent.getDoubleExtra("EXTRA_USD_SELL", passedUsd)
+
         val passedEur = intent.getDoubleExtra("EXTRA_EUR_RATE", 0.0)
-        if (passedUsd > 0) {
-            ratesToUah["USD"] = passedUsd
-            tvCardUsd.text = String.format(Locale.US, "%.2f ₴", passedUsd)
+        val passedEurBuy = intent.getDoubleExtra("EXTRA_EUR_BUY", passedEur)
+        val passedEurSell = intent.getDoubleExtra("EXTRA_EUR_SELL", passedEur)
+
+        if (passedUsdBuy > 0 && passedUsdSell > 0) {
+            ratesMap["USD"] = CurrencyRate(
+                "USD", "Долар США", if (passedUsd > 0) passedUsd else passedUsdBuy,
+                passedUsdBuy, passedUsdSell, "", "ПриватБанк"
+            )
+            tvCardUsdBuy.text = String.format(Locale.US, "%.2f ₴", passedUsdBuy)
+            tvCardUsdSell.text = String.format(Locale.US, "%.2f ₴", passedUsdSell)
+            if (passedUsd > 0) tvCardUsdNbu.text =
+                String.format(Locale.US, "НБУ: %.2f ₴", passedUsd)
         }
-        if (passedEur > 0) {
-            ratesToUah["EUR"] = passedEur
-            tvCardEur.text = String.format(Locale.US, "%.2f ₴", passedEur)
+
+        if (passedEurBuy > 0 && passedEurSell > 0) {
+            ratesMap["EUR"] = CurrencyRate(
+                "EUR", "Євро", if (passedEur > 0) passedEur else passedEurBuy,
+                passedEurBuy, passedEurSell, "", "ПриватБанк"
+            )
+            tvCardEurBuy.text = String.format(Locale.US, "%.2f ₴", passedEurBuy)
+            tvCardEurSell.text = String.format(Locale.US, "%.2f ₴", passedEurSell)
+            if (passedEur > 0) tvCardEurNbu.text =
+                String.format(Locale.US, "НБУ: %.2f ₴", passedEur)
         }
 
         setupConverter()
@@ -119,15 +154,33 @@ class CurrencyActivity : BaseNetworkActivity() {
         val fromCode = actvFromCurrency.text.toString().ifBlank { "USD" }
         val toCode = actvToCurrency.text.toString().ifBlank { "UAH" }
 
-        val fromRate = ratesToUah[fromCode] ?: return
-        val toRate = ratesToUah[toCode] ?: return
+        val fromInfo = ratesMap[fromCode] ?: return
+        val toInfo = ratesMap[toCode] ?: return
 
-        val crossRate = fromRate / toRate
+        val (crossRate, rateLabel) = when {
+            fromCode == toCode -> 1.0 to ""
+            toCode == "UAH" -> {
+                val hint =
+                    if (fromInfo.buyRate != fromInfo.sellRate) " (курс купівлі)" else " (курс НБУ)"
+                fromInfo.buyRate to hint
+            }
+
+            fromCode == "UAH" -> {
+                val hint =
+                    if (toInfo.buyRate != toInfo.sellRate) " (курс продажу)" else " (курс НБУ)"
+                (1.0 / toInfo.sellRate) to hint
+            }
+
+            else -> {
+                (fromInfo.buyRate / toInfo.sellRate) to " (крос-курс)"
+            }
+        }
+
         val converted = amount * crossRate
 
         tvConvertedResult.text = String.format(Locale.US, "%.2f %s", converted, toCode)
         tvCrossRateHint.text =
-            String.format(Locale.US, "1 %s = %.4f %s", fromCode, crossRate, toCode)
+            String.format(Locale.US, "1 %s = %.4f %s%s", fromCode, crossRate, toCode, rateLabel)
     }
 
     private fun setupLineChart() {
@@ -188,17 +241,33 @@ class CurrencyActivity : BaseNetworkActivity() {
         lifecycleScope.launch {
             val currentRates = CurrencyRepository.fetchCurrentRates()
             if (currentRates.isNotEmpty()) {
-                currentRates.forEach { ratesToUah[it.code] = it.rate }
+                currentRates.forEach { ratesMap[it.code] = it }
+
+                val kyivTz = TimeZone.getTimeZone("Europe/Kyiv")
+                val todayFull = SimpleDateFormat("dd.MM.yyyy", Locale.US).apply {
+                    timeZone = kyivTz
+                }.format(Date())
 
                 val usd = currentRates.find { it.code == "USD" }
                 val eur = currentRates.find { it.code == "EUR" }
 
                 usd?.let {
-                    tvCardUsd.text = String.format(Locale.US, "%.2f ₴", it.rate)
-                    tvRateDate.text = "на ${it.date}"
+                    val nbuDateHint =
+                        if (it.date.isNotBlank() && it.date != todayFull) " (${it.date.take(5)})" else ""
+                    tvRateSourceTitle.text = "Курс валют • ${it.source}"
+                    tvCardUsdBuy.text = String.format(Locale.US, "%.2f ₴", it.buyRate)
+                    tvCardUsdSell.text = String.format(Locale.US, "%.2f ₴", it.sellRate)
+                    tvCardUsdNbu.text =
+                        String.format(Locale.US, "НБУ%s: %.2f ₴", nbuDateHint, it.rate)
+                    tvRateDate.text = if (it.source == "НБУ") "на ${it.date}" else "на $todayFull"
                 }
                 eur?.let {
-                    tvCardEur.text = String.format(Locale.US, "%.2f ₴", it.rate)
+                    val nbuDateHint =
+                        if (it.date.isNotBlank() && it.date != todayFull) " (${it.date.take(5)})" else ""
+                    tvCardEurBuy.text = String.format(Locale.US, "%.2f ₴", it.buyRate)
+                    tvCardEurSell.text = String.format(Locale.US, "%.2f ₴", it.sellRate)
+                    tvCardEurNbu.text =
+                        String.format(Locale.US, "НБУ%s: %.2f ₴", nbuDateHint, it.rate)
                 }
                 recalculate()
             } else {
