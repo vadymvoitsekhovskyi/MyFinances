@@ -37,7 +37,7 @@
                     android:adjustViewBounds="true"
                     android:contentDescription="MyFinances"
                     android:scaleType="fitStart"
-                    android:src="@drawable/logo_myfinances_winter_light" />
+                    android:src="@drawable/logo_myfinances_winter" />
 
                 <FrameLayout
                     android:id="@+id/layoutNotificationsBtn"
