@@ -57,6 +57,7 @@ import com.project.course.myfinance.notifications.WeeklyFinanceAnalyzer
 
 class MainActivity : BaseNetworkActivity() {
     private lateinit var tvBalanceVideo: android.view.TextureView
+    private lateinit var snowfallView: SnowfallView
     private var balanceMediaPlayer: android.media.MediaPlayer? = null
     private lateinit var tvUsdRate: TextView
     private lateinit var tvEurRate: TextView
@@ -130,11 +131,6 @@ class MainActivity : BaseNetworkActivity() {
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
 
-        val tvAppTitle = findViewById<TextView>(R.id.tvAppTitle)
-        tvAppTitle.typeface =
-            android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD)
-        tvAppTitle.paint.isFakeBoldText = true
-
         mainContent = findViewById(R.id.mainContent)
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
@@ -156,6 +152,7 @@ class MainActivity : BaseNetworkActivity() {
         tvProfileLetter = findViewById(R.id.tvProfileLetter)
         ivProfile = findViewById(R.id.ivProfile)
         tvBalanceVideo = findViewById(R.id.tvBalanceVideo)
+        snowfallView = findViewById(R.id.snowfallView)
         btnResetFilters = findViewById(R.id.btnResetFilters)
         btnResetFilters.setOnClickListener { resetFilters() }
 
@@ -735,13 +732,17 @@ class MainActivity : BaseNetworkActivity() {
 
     override fun onResume() {
         super.onResume()
+
         if (auth.currentUser == null) {
             startActivity(Intent(this, LoginActivity::class.java))
             finish()
         } else {
+            snowfallView.startAnimation()
+
             updateProfileIcon()
             NotificationRepository.reloadForCurrentUser(this)
             AppUpdateManager.resumePendingInstallIfPermitted(this)
+
             if (balanceMediaPlayer?.isPlaying == false) {
                 balanceMediaPlayer?.start()
             }
@@ -750,6 +751,11 @@ class MainActivity : BaseNetworkActivity() {
 
     override fun onPause() {
         super.onPause()
+
+        if (::snowfallView.isInitialized) {
+            snowfallView.stopAnimation()
+        }
+
         if (balanceMediaPlayer?.isPlaying == true) {
             balanceMediaPlayer?.pause()
         }
