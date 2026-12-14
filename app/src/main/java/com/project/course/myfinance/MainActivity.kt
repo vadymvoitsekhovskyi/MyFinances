@@ -54,6 +54,8 @@ import android.os.CountDownTimer
 import android.widget.ProgressBar
 import com.project.course.myfinance.notifications.NotificationRepository
 import com.project.course.myfinance.notifications.WeeklyFinanceAnalyzer
+import android.widget.EditText
+import androidx.core.widget.doAfterTextChanged
 
 class MainActivity : BaseNetworkActivity() {
     private lateinit var tvBalanceVideo: android.view.TextureView
@@ -97,6 +99,9 @@ class MainActivity : BaseNetworkActivity() {
     private var currentSpecificDateFilter: Long? = null
     private lateinit var layoutFilterIcons: LinearLayout
     private lateinit var btnSearch: ImageButton
+    private lateinit var layoutSearchBar: LinearLayout
+    private lateinit var etSearchQuery: EditText
+    private lateinit var btnCloseSearch: ImageButton
     private lateinit var btnToggleFilters: ImageButton
     private lateinit var filterScroll: android.widget.HorizontalScrollView
     private var isFilterPanelVisible = false
@@ -190,7 +195,45 @@ class MainActivity : BaseNetworkActivity() {
         btnSortDate = findViewById(R.id.btnSortDate)
         val btnFilterScroll = findViewById<Button>(R.id.btnFilterScroll)
 
-        btnSearch.setOnClickListener { showSearchDialog() }
+        layoutSearchBar = findViewById(R.id.layoutSearchBar)
+        etSearchQuery = findViewById(R.id.etSearchQuery)
+        btnCloseSearch = findViewById(R.id.btnCloseSearch)
+
+        btnSearch.setOnClickListener {
+            toggleSearchBar(layoutSearchBar.visibility != View.VISIBLE)
+        }
+
+        btnCloseSearch.setOnClickListener {
+            if (etSearchQuery.text.isNotEmpty()) {
+                etSearchQuery.setText("")
+            } else {
+                toggleSearchBar(false)
+            }
+        }
+
+        etSearchQuery.doAfterTextChanged { editable ->
+            resetInactivityTimer()
+            currentSearchQuery = editable?.toString()?.trim() ?: ""
+            if (currentSearchQuery.isNotBlank() && !isAllLoaded) {
+                isAllLoaded = true
+                loadTransactions()
+            } else {
+                applyFiltersAndSort()
+            }
+        }
+
+        etSearchQuery.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH) {
+                val imm =
+                    getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+                imm.hideSoftInputFromWindow(etSearchQuery.windowToken, 0)
+                etSearchQuery.clearFocus()
+                true
+            } else {
+                false
+            }
+        }
+
         btnToggleFilters.setOnClickListener {
             isFilterPanelVisible = !isFilterPanelVisible
             filterScroll.visibility = if (isFilterPanelVisible) View.VISIBLE else View.GONE
@@ -447,69 +490,32 @@ class MainActivity : BaseNetworkActivity() {
         }
     }
 
-    private fun showSearchDialog() {
-        val density = resources.displayMetrics.density
-        val layout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(
-                (24 * density).toInt(),
-                (16 * density).toInt(),
-                (24 * density).toInt(),
-                (4 * density).toInt()
+    private fun toggleSearchBar(show: Boolean) {
+        val imm =
+            getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+        if (show) {
+            layoutSearchBar.visibility = View.VISIBLE
+            etSearchQuery.requestFocus()
+            etSearchQuery.setSelection(etSearchQuery.text.length)
+            imm.showSoftInput(
+                etSearchQuery,
+                android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT
             )
-        }
-
-        val tilSearch = com.google.android.material.textfield.TextInputLayout(
-            this,
-            null,
-            com.google.android.material.R.attr.textInputOutlinedStyle
-        ).apply {
-            hint = "Категорія, коментар або сума"
-            boxStrokeColor =
-                androidx.core.content.ContextCompat.getColor(this@MainActivity, R.color.dark_green)
-            setBoxCornerRadii(12f * density, 12f * density, 12f * density, 12f * density)
-            endIconMode = com.google.android.material.textfield.TextInputLayout.END_ICON_CLEAR_TEXT
-        }
-
-        val input =
-            com.google.android.material.textfield.TextInputEditText(tilSearch.context).apply {
-                setText(currentSearchQuery)
-                setSelection(currentSearchQuery.length)
-                isSingleLine = true
-                imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
+            if (!isAllLoaded) {
+                isAllLoaded = true
+                loadTransactions()
             }
-
-        tilSearch.addView(input)
-        layout.addView(tilSearch)
-
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("Пошук транзакцій")
-            .setView(layout)
-            .setPositiveButton("Знайти") { _, _ ->
-                resetInactivityTimer()
-                currentSearchQuery = input.text?.toString()?.trim() ?: ""
-                if (currentSearchQuery.isNotBlank()) {
-                    isAllLoaded = true
-                    loadTransactions()
-                } else {
-                    applyFiltersAndSort()
-                }
-            }
-            .setNegativeButton("Скасувати", null)
-            .create()
-
-        input.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH) {
-                dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.performClick()
-                true
-            } else {
-                false
+        } else {
+            etSearchQuery.setText("")
+            etSearchQuery.clearFocus()
+            imm.hideSoftInputFromWindow(etSearchQuery.windowToken, 0)
+            layoutSearchBar.visibility = View.GONE
+            if (!hasActiveFilters() && isAllLoaded) {
+                isAllLoaded = false
+                currentLimit = 30L
+                loadTransactions()
             }
         }
-
-        dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
-        dialog.show()
-        input.requestFocus()
     }
 
     private fun showTypeFilterDialog() {
@@ -631,11 +637,40 @@ class MainActivity : BaseNetworkActivity() {
         }
 
         if (currentSearchQuery.isNotBlank()) {
-            val query = currentSearchQuery.lowercase()
+            val normalizedQuery = currentSearchQuery
+                .lowercase(Locale.getDefault())
+                .replace('’', '\'')
+                .replace('ʼ', '\'')
+            val tokens = normalizedQuery.split("\\s+".toRegex()).filter { it.isNotBlank() }
+
             result = result.filter { transaction ->
-                transaction.category.lowercase().contains(query) ||
-                        transaction.comment.lowercase().contains(query) ||
-                        transaction.amount.toString().contains(query)
+                val categoryNorm = transaction.category
+                    .lowercase(Locale.getDefault())
+                    .replace('’', '\'')
+                    .replace('ʼ', '\'')
+                val commentNorm = transaction.comment
+                    .lowercase(Locale.getDefault())
+                    .replace('’', '\'')
+                    .replace('ʼ', '\'')
+                val amountDot = String.format(Locale.US, "%.2f", transaction.amount)
+                val amountComma = amountDot.replace('.', ',')
+                val amountRaw = transaction.amount.toString()
+                val compactQuery =
+                    normalizedQuery.replace(" ", "").replace("₴", "").replace(',', '.')
+
+                val matchesTokens = tokens.all { token ->
+                    val numericToken = token.replace(',', '.').replace("₴", "")
+                    categoryNorm.contains(token) ||
+                            commentNorm.contains(token) ||
+                            amountDot.contains(numericToken) ||
+                            amountComma.contains(token) ||
+                            amountRaw.contains(numericToken)
+                }
+
+                val matchesCompactAmount = compactQuery.isNotBlank() &&
+                        (amountDot.contains(compactQuery) || amountRaw.contains(compactQuery))
+
+                matchesTokens || matchesCompactAmount
             }
         }
 
@@ -687,6 +722,16 @@ class MainActivity : BaseNetworkActivity() {
         currentCategoryFilter = "all"
         currentSpecificDateFilter = null
         currentSearchQuery = ""
+
+        if (::etSearchQuery.isInitialized) {
+            etSearchQuery.setText("")
+            etSearchQuery.clearFocus()
+            layoutSearchBar.visibility = View.GONE
+            val imm =
+                getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+            imm.hideSoftInputFromWindow(etSearchQuery.windowToken, 0)
+        }
+
         currentSortOrder = "desc"
 
         btnFilterType.text = "Тип: Всі"
@@ -1279,7 +1324,7 @@ class MainActivity : BaseNetworkActivity() {
     override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
         if (event.action == android.view.MotionEvent.ACTION_DOWN) {
             val currentFocus = currentFocus
-            if (currentFocus is com.google.android.material.textfield.TextInputEditText) {
+            if (currentFocus is EditText) {
                 val outRect = android.graphics.Rect()
                 currentFocus.getGlobalVisibleRect(outRect)
                 if (!outRect.contains(event.rawX.toInt(), event.rawY.toInt())) {
