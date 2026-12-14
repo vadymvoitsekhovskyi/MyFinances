@@ -108,7 +108,7 @@ class SplashActivity : AppCompatActivity() {
             val letterView = OutlineFillLetterView(this).apply {
                 letter = character.toString()
                 textSizeSp = 46f
-                strokeWidthDp = 1.05f
+                strokeWidthDp = 0.55f
                 primaryColor = fillColor
                 scaleX = 0f
                 scaleY = 0f
@@ -202,7 +202,7 @@ class SplashActivity : AppCompatActivity() {
     private class OutlineFillLetterView(context: Context) : View(context) {
         var letter: String = ""
         var textSizeSp: Float = 48f
-        var strokeWidthDp: Float = 1.2f
+        var strokeWidthDp: Float = 0.55f
         var primaryColor: Int = Color.BLACK
 
         var fillProgress: Float = 0f

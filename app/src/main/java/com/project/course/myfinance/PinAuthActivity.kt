@@ -11,20 +11,32 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
+import android.animation.ObjectAnimator
+import android.view.HapticFeedbackConstants
+import android.widget.LinearLayout
 
 class PinAuthActivity : AppCompatActivity() {
     private var attempts = 0
     private var timer: CountDownTimer? = null
     private var currentPin = ""
     private var isLocked = false
-    private lateinit var tvPinDisplay: TextView
+    private var isPinError = false
+    private lateinit var llPinCircles: LinearLayout
+    private lateinit var pinCircles: List<View>
     private lateinit var savedPin: String
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_pin_auth)
 
-        tvPinDisplay = findViewById(R.id.tvPinDisplay)
+        llPinCircles = findViewById(R.id.llPinCircles)
+        pinCircles = listOf(
+            findViewById(R.id.pinCircle1),
+            findViewById(R.id.pinCircle2),
+            findViewById(R.id.pinCircle3),
+            findViewById(R.id.pinCircle4)
+        )
+
         val tvError = findViewById<TextView>(R.id.tvError)
 
         val prefs = getSharedPreferences("pin_prefs", Context.MODE_PRIVATE)
@@ -51,6 +63,7 @@ class PinAuthActivity : AppCompatActivity() {
             findViewById<View>(id).setOnClickListener { view ->
                 if (!isLocked && currentPin.length < savedPin.length) {
                     val digit = (view as Button).text.toString()
+                    isPinError = false
                     currentPin += digit
                     updatePinDisplay()
                     tvError.visibility = View.INVISIBLE
@@ -75,7 +88,26 @@ class PinAuthActivity : AppCompatActivity() {
     }
 
     private fun updatePinDisplay() {
-        tvPinDisplay.text = "•".repeat(currentPin.length)
+        pinCircles.forEachIndexed { index, circle ->
+            val drawableRes = when {
+                isPinError -> R.drawable.bg_pin_circle_error
+                index < currentPin.length -> R.drawable.bg_pin_circle_filled
+                else -> R.drawable.bg_pin_circle_empty
+            }
+            circle.setBackgroundResource(drawableRes)
+        }
+    }
+
+    private fun shakePinCircles() {
+        llPinCircles.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        ObjectAnimator.ofFloat(
+            llPinCircles,
+            "translationX",
+            0f, -18f, 18f, -14f, 14f, -8f, 8f, 0f
+        ).apply {
+            duration = 400L
+            start()
+        }
     }
 
     private fun verifyPin(tvError: TextView, prefs: android.content.SharedPreferences) {
@@ -85,7 +117,9 @@ class PinAuthActivity : AppCompatActivity() {
             proceed()
         } else {
             currentPin = ""
+            isPinError = true
             updatePinDisplay()
+            shakePinCircles()
             attempts = prefs.getInt("pin_attempts", 0) + 1
             prefs.edit().putInt("pin_attempts", attempts).apply()
 
@@ -117,6 +151,8 @@ class PinAuthActivity : AppCompatActivity() {
 
                 override fun onFinish() {
                     isLocked = false
+                    isPinError = false
+                    updatePinDisplay()
                     tvError.visibility = View.INVISIBLE
                     prefs.edit().putInt("pin_attempts", 0).apply()
                     attempts = 0
@@ -124,6 +160,8 @@ class PinAuthActivity : AppCompatActivity() {
             }.start()
         } else {
             isLocked = false
+            isPinError = false
+            updatePinDisplay()
             tvError.visibility = View.INVISIBLE
             prefs.edit().putInt("pin_attempts", 0).apply()
             attempts = 0

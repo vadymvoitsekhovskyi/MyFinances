@@ -14,45 +14,59 @@
         android:textColor="@color/text_primary"
         android:textSize="24sp"
         android:textStyle="bold"
-        app:layout_constraintBottom_toTopOf="@id/tvPinDisplay"
+        app:layout_constraintBottom_toTopOf="@id/llPinCircles"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintVertical_chainStyle="packed" />
 
-    <TextView
-        android:id="@+id/tvPinDisplay"
-        android:layout_width="220dp"
-        android:layout_height="60dp"
-        android:layout_marginTop="16dp"
+    <LinearLayout
+        android:id="@+id/llPinCircles"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="32dp"
         android:gravity="center"
-        android:includeFontPadding="false"
-        android:letterSpacing="0.4"
-        android:text=""
-        android:textColor="@color/text_primary"
-        android:textSize="44sp"
-        android:textStyle="bold"
-        app:layout_constraintBottom_toTopOf="@id/vPinUnderline"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
+        app:layout_constraintBottom_toTopOf="@id/tvError"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/tvPinTitle" />
+        app:layout_constraintTop_toBottomOf="@id/tvPinTitle">
 
-    <View
-        android:id="@+id/vPinUnderline"
-        android:layout_width="0dp"
-        android:layout_height="2dp"
-        android:layout_marginTop="4dp"
-        android:background="#BDBDBD"
-        app:layout_constraintBottom_toTopOf="@id/tvError"
-        app:layout_constraintEnd_toEndOf="@id/tvPinDisplay"
-        app:layout_constraintStart_toStartOf="@id/tvPinDisplay"
-        app:layout_constraintTop_toBottomOf="@id/tvPinDisplay" />
+        <View
+            android:id="@+id/pinCircle1"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_marginHorizontal="10dp"
+            android:background="@drawable/bg_pin_circle_empty" />
+
+        <View
+            android:id="@+id/pinCircle2"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_marginHorizontal="10dp"
+            android:background="@drawable/bg_pin_circle_empty" />
+
+        <View
+            android:id="@+id/pinCircle3"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_marginHorizontal="10dp"
+            android:background="@drawable/bg_pin_circle_empty" />
+
+        <View
+            android:id="@+id/pinCircle4"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_marginHorizontal="10dp"
+            android:background="@drawable/bg_pin_circle_empty" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/tvError"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="20dp"
         android:layout_marginBottom="20dp"
         android:gravity="center"
         android:textAlignment="center"
@@ -62,7 +76,7 @@
         app:layout_constraintBottom_toTopOf="@id/keypad"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/vPinUnderline" />
+        app:layout_constraintTop_toBottomOf="@id/llPinCircles" />
 
     <GridLayout
         android:id="@+id/keypad"
