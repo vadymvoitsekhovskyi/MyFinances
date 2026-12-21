@@ -50,7 +50,9 @@ class PinAuthActivity : AppCompatActivity() {
 
         checkLockoutState(tvError)
         setupKeypad(tvError, prefs)
-        setupBiometricAuth()
+        if (!isLocked) {
+            setupBiometricAuth()
+        }
     }
 
     private fun setupKeypad(tvError: TextView, prefs: android.content.SharedPreferences) {
@@ -169,14 +171,21 @@ class PinAuthActivity : AppCompatActivity() {
     }
 
     private fun setupBiometricAuth() {
+        val prefs = getSharedPreferences("pin_prefs", Context.MODE_PRIVATE)
+        if (isLocked || System.currentTimeMillis() < prefs.getLong("pin_lock_time", 0L)) {
+            return
+        }
+
         val executor = ContextCompat.getMainExecutor(this)
         val biometricPrompt = BiometricPrompt(
             this, executor,
             object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                     super.onAuthenticationSucceeded(result)
-                    getSharedPreferences("pin_prefs", Context.MODE_PRIVATE)
-                        .edit().putInt("pin_attempts", 0)
+                    if (isLocked || System.currentTimeMillis() < prefs.getLong("pin_lock_time", 0L)) {
+                        return
+                    }
+                    prefs.edit().putInt("pin_attempts", 0)
                         .putLong("last_active_time", System.currentTimeMillis()).apply()
                     proceed()
                 }

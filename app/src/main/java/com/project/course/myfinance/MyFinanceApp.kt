@@ -45,9 +45,10 @@ class MyFinanceApp : Application() {
                     val prefs = getSharedPreferences("pin_prefs", Context.MODE_PRIVATE)
                     val pin = prefs.getString("app_pin", null)
                     val lastActive = prefs.getLong("last_active_time", 0L)
+                    val lockTime = prefs.getLong("pin_lock_time", 0L)
                     val currentTime = System.currentTimeMillis()
 
-                    if (pin != null && (currentTime - lastActive > 300_000)
+                    if (pin != null && (currentTime - lastActive > 300_000 || currentTime < lockTime)
                         && activity !is PinAuthActivity && activity !is SplashActivity
                     ) {
                         val intent = Intent(activity, PinAuthActivity::class.java)
@@ -74,8 +75,10 @@ class MyFinanceApp : Application() {
             override fun onActivityStopped(activity: Activity) {
                 activitiesCount--
                 if (activitiesCount == 0) {
-                    getSharedPreferences("pin_prefs", Context.MODE_PRIVATE).edit()
-                        .putLong("last_active_time", System.currentTimeMillis()).apply()
+                    if (activity !is PinAuthActivity && activity !is SplashActivity) {
+                        getSharedPreferences("pin_prefs", Context.MODE_PRIVATE).edit()
+                            .putLong("last_active_time", System.currentTimeMillis()).apply()
+                    }
                     inactivityHandler.removeCallbacks(inactivityRunnable)
                     AppUpdateManager.stopForegroundMonitoring()
                 }
