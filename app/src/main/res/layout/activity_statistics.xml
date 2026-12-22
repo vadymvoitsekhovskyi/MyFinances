@@ -3,7 +3,9 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background_main">
+    android:background="@color/background_main"
+    android:focusable="true"
+    android:focusableInTouchMode="true">
 
     <LinearLayout
         android:id="@+id/toolbar"
@@ -72,6 +74,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
                 android:layout_marginEnd="8dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="16dp"
                 android:text="Сьогодні"
                 android:textSize="13sp" />
 
@@ -81,6 +85,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
                 android:layout_marginEnd="8dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="16dp"
                 android:text="Вчора"
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
@@ -89,9 +95,23 @@
                 android:id="@+id/btnPeriodSalary"
                 style="@style/GlossyOutlineButton"
                 android:layout_width="wrap_content"
-                android:layout_height="38dp"
+                android:layout_height="40dp"
                 android:layout_marginEnd="8dp"
-                android:text="ЗП"
+                android:minWidth="0dp"
+                android:paddingHorizontal="16dp"
+                android:text="З останньої ЗП"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btnPeriodSinceFirstSalary"
+                style="@style/GlossyOutlineButton"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginEnd="8dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="16dp"
+                android:text="З 1-ї ЗП"
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
 
@@ -101,6 +121,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
                 android:layout_marginEnd="8dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="16dp"
                 android:text="Обрати дату"
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
@@ -111,6 +133,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
                 android:layout_marginEnd="8dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="16dp"
                 android:text="7 днів"
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
@@ -121,6 +145,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
                 android:layout_marginEnd="8dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="16dp"
                 android:text="30 днів"
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
@@ -131,6 +157,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
                 android:layout_marginEnd="8dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="16dp"
                 android:text="Цей місяць"
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
@@ -141,6 +169,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
                 android:layout_marginEnd="8dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="16dp"
                 android:text="Цей рік"
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
@@ -150,6 +180,8 @@
                 style="@style/GlossyOutlineButton"
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="16dp"
                 android:text="Весь час"
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
@@ -172,13 +204,14 @@
             android:paddingHorizontal="16dp"
             android:paddingTop="4dp">
 
+            <!-- 1. ЗВЕДЕНИЙ ЗВІТ ЗА ПЕРІОД -->
             <androidx.cardview.widget.CardView
                 android:id="@+id/cardSummaryReport"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
+                android:layout_marginTop="4dp"
                 app:cardBackgroundColor="@android:color/transparent"
-                app:cardCornerRadius="16dp"
+                app:cardCornerRadius="18dp"
                 app:cardElevation="0dp">
 
                 <LinearLayout
@@ -186,53 +219,89 @@
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_glossy_card"
                     android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <TextView
-                        android:id="@+id/tvReportPeriodTitle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Звіт за сьогодні"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
+                    android:padding="18dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:orientation="vertical">
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tvReportPeriodTitle"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Звіт за сьогодні"
+                            android:textColor="@color/text_primary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/btnOpenPeriodJournal"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_glossy_outline_green"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="5dp"
+                            android:text="Журнал"
+                            android:textColor="@color/dark_green"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
                         <TextView
                             android:id="@+id/tvReportBalanceLabel"
-                            android:layout_width="wrap_content"
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_weight="1"
                             android:text="Зафіксований баланс"
-                            android:textColor="@color/text_muted"
-                            android:textSize="12sp" />
+                            android:textColor="@color/text_secondary"
+                            android:textSize="13sp" />
 
                         <TextView
                             android:id="@+id/tvReportBalance"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:background="?attr/selectableItemBackground"
+                            android:background="@drawable/bg_glossy_outline_green"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="5dp"
                             android:text="••••• ₴"
-                            android:textColor="@color/dark_orange"
-                            android:textSize="22sp"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15sp"
                             android:textStyle="bold" />
                     </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvReportOpeningNote"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:textColor="@color/text_muted"
+                        android:textSize="11.5sp"
+                        android:visibility="gone" />
 
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:layout_marginTop="12dp"
-                        android:background="#E0E4E8" />
+                        android:layout_marginVertical="12dp"
+                        android:background="@color/divider_color" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        android:baselineAligned="false"
                         android:orientation="horizontal">
 
                         <LinearLayout
@@ -255,14 +324,24 @@
                                 android:layout_marginTop="2dp"
                                 android:text="+ 0.00 ₴"
                                 android:textColor="@color/dark_green"
-                                android:textSize="17sp"
+                                android:textSize="18sp"
                                 android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvReportIncomeMeta"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="0 оп. • сер. 0.00 ₴"
+                                android:textColor="@color/text_muted"
+                                android:textSize="11sp" />
                         </LinearLayout>
 
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
+                            android:gravity="end"
                             android:orientation="vertical">
 
                             <TextView
@@ -279,8 +358,27 @@
                                 android:layout_marginTop="2dp"
                                 android:text="- 0.00 ₴"
                                 android:textColor="@color/dark_red"
-                                android:textSize="17sp"
+                                android:textSize="18sp"
                                 android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvReportExpenseMeta"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="0 оп. • сер. 0.00 ₴"
+                                android:textColor="@color/text_muted"
+                                android:textSize="11sp" />
+
+                            <TextView
+                                android:id="@+id/tvReportExpenseShare"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="11sp"
+                                android:textStyle="bold"
+                                android:visibility="gone" />
                         </LinearLayout>
                     </LinearLayout>
 
@@ -288,11 +386,12 @@
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
                         android:layout_marginVertical="12dp"
-                        android:background="#E0E4E8" />
+                        android:background="@color/divider_color" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:baselineAligned="false"
                         android:orientation="horizontal">
 
                         <LinearLayout
@@ -317,18 +416,28 @@
                                 android:textColor="@color/text_primary"
                                 android:textSize="16sp"
                                 android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvReportSavingsRate"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="Норма заощаджень: —"
+                                android:textColor="@color/text_muted"
+                                android:textSize="11sp" />
                         </LinearLayout>
 
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
+                            android:gravity="end"
                             android:orientation="vertical">
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Середні витрати/день"
+                                android:text="Середня витрата / день"
                                 android:textColor="@color/text_muted"
                                 android:textSize="12sp" />
 
@@ -338,21 +447,23 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:text="0.00 ₴"
-                                android:textColor="@color/text_primary"
+                                android:textColor="@color/dark_orange"
                                 android:textSize="16sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
+
+            <!-- 2. АНАЛІЗ ЗАРПЛАТНОГО ЦИКЛУ -->
             <androidx.cardview.widget.CardView
                 android:id="@+id/cardSalaryCycle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
+                android:layout_marginTop="14dp"
                 android:visibility="gone"
                 app:cardBackgroundColor="@android:color/transparent"
-                app:cardCornerRadius="16dp"
+                app:cardCornerRadius="18dp"
                 app:cardElevation="0dp">
 
                 <LinearLayout
@@ -360,7 +471,7 @@
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_glossy_card"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:padding="18dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -372,23 +483,21 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Витрати із ЗП"
+                            android:text="Аналіз зарплатного циклу"
                             android:textColor="@color/text_primary"
-                            android:textSize="17sp"
+                            android:textSize="16sp"
                             android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/btnSalaryHistory"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:background="@drawable/bg_glossy_outline_green"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:paddingHorizontal="10dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:paddingHorizontal="6dp"
                             android:paddingVertical="4dp"
                             android:text="Історія"
                             android:textColor="@color/dark_green"
-                            android:textSize="12sp"
+                            android:textSize="13sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -397,14 +506,46 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="Отримано —"
-                        android:textColor="@color/text_muted"
-                        android:textSize="12sp" />
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12.5sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/btnSalaryBasisOnly"
+                            style="@style/GlossyButton"
+                            android:layout_width="0dp"
+                            android:layout_height="38dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:minHeight="0dp"
+                            android:paddingHorizontal="8dp"
+                            android:text="Тільки ЗП"
+                            android:textSize="12sp" />
+
+                        <Button
+                            android:id="@+id/btnSalaryBasisAll"
+                            style="@style/GlossyOutlineButton"
+                            android:layout_width="0dp"
+                            android:layout_height="38dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:minHeight="0dp"
+                            android:paddingHorizontal="8dp"
+                            android:text="ЗП + інші доходи"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp" />
+                    </LinearLayout>
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
+                        android:baselineAligned="false"
                         android:orientation="horizontal">
 
                         <LinearLayout
@@ -416,8 +557,8 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Зарплата"
-                                android:textColor="@color/text_secondary"
+                                android:text="Отримано (ЗП)"
+                                android:textColor="@color/text_muted"
                                 android:textSize="12sp" />
 
                             <TextView
@@ -427,7 +568,7 @@
                                 android:layout_marginTop="2dp"
                                 android:text="+ 0.00 ₴"
                                 android:textColor="@color/dark_green"
-                                android:textSize="15sp"
+                                android:textSize="16sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
 
@@ -442,7 +583,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Витрачено"
-                                android:textColor="@color/text_secondary"
+                                android:textColor="@color/text_muted"
                                 android:textSize="12sp" />
 
                             <TextView
@@ -452,16 +593,16 @@
                                 android:layout_marginTop="2dp"
                                 android:text="- 0.00 ₴"
                                 android:textColor="@color/dark_red"
-                                android:textSize="15sp"
+                                android:textSize="16sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
                     </LinearLayout>
 
                     <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="7dp"
-                        android:layout_marginTop="10dp"
-                        android:background="#E0E4E8"
+                        android:layout_height="8dp"
+                        android:layout_marginTop="12dp"
+                        android:background="@color/divider_color"
                         android:orientation="horizontal">
 
                         <View
@@ -478,42 +619,6 @@
                             android:layout_weight="0.5" />
                     </LinearLayout>
 
-                    <TextView
-                        android:id="@+id/tvSalaryDiffStatus"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="Отримано більше на +0.00 ₴"
-                        android:textColor="@color/dark_green"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-            </androidx.cardview.widget.CardView>
-            <androidx.cardview.widget.CardView
-                android:id="@+id/cardTrend"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                android:visibility="gone"
-                app:cardBackgroundColor="@android:color/transparent"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_glossy_card"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Фінансовий аналіз"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -521,35 +626,261 @@
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
-                        <ImageView
-                            android:id="@+id/ivTrendArrow"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:src="@drawable/ic_arrow_up_flat"
-                            app:tint="@color/dark_green" />
-
                         <TextView
-                            android:id="@+id/tvTrendText"
+                            android:id="@+id/tvSalaryDiffStatus"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="14dp"
                             android:layout_weight="1"
-                            android:lineSpacingExtra="2dp"
-                            android:text="Доходи перевищують витрати"
-                            android:textColor="@color/text_primary"
-                            android:textSize="15sp" />
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvSalaryStatusBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="3dp"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvSalaryMetaExtra"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textColor="@color/text_muted"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
+
+            <!-- 3. ЗАРПЛАТА ПРОТИ ВИТРАТ З 1-Ї ЗП + ЗВІРКА БАЛАНСУ -->
+            <androidx.cardview.widget.CardView
+                android:id="@+id/cardGlobalSalary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:visibility="gone"
+                app:cardBackgroundColor="@android:color/transparent"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_glossy_card"
+                    android:orientation="vertical"
+                    android:padding="18dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Зарплата проти витрат (з 1-ї ЗП)"
+                        android:textColor="@color/text_primary"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvHeroSalarySubtitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/btnHeroModeDirect"
+                            style="@style/GlossyButton"
+                            android:layout_width="0dp"
+                            android:layout_height="38dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:minHeight="0dp"
+                            android:paddingHorizontal="8dp"
+                            android:text="Пряме порівняння"
+                            android:textSize="11.5sp" />
+
+                        <Button
+                            android:id="@+id/btnHeroModeNetOther"
+                            style="@style/GlossyOutlineButton"
+                            android:layout_width="0dp"
+                            android:layout_height="38dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:minHeight="0dp"
+                            android:paddingHorizontal="8dp"
+                            android:text="За вирах. надх."
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11.5sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:baselineAligned="false"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Усього ЗП"
+                                android:textColor="@color/text_muted"
+                                android:textSize="11.5sp" />
+
+                            <TextView
+                                android:id="@+id/tvHeroSalaryTotal"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="+ 0.00 ₴"
+                                android:textColor="@color/dark_green"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvHeroSalaryMeta"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:textColor="@color/text_muted"
+                                android:textSize="10.5sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tvHeroSalarySpentTitle"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Усі витрати"
+                                android:textColor="@color/text_muted"
+                                android:textSize="11.5sp" />
+
+                            <TextView
+                                android:id="@+id/tvHeroSalarySpent"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="- 0.00 ₴"
+                                android:textColor="@color/dark_red"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="end"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Залишок"
+                                android:textColor="@color/text_muted"
+                                android:textSize="11.5sp" />
+
+                            <TextView
+                                android:id="@+id/tvHeroSalaryRemaining"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="0.00 ₴"
+                                android:textColor="@color/text_primary"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="8dp"
+                        android:layout_marginTop="10dp"
+                        android:background="@color/divider_color"
+                        android:orientation="horizontal">
+
+                        <View
+                            android:id="@+id/viewHeroProgressFill"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="0.5"
+                            android:background="@color/dark_green" />
+
+                        <View
+                            android:id="@+id/viewHeroProgressEmpty"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="0.5" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvHeroSalaryModeNote"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:textColor="@color/text_muted"
+                        android:textSize="11.5sp" />
+
+                    <TextView
+                        android:id="@+id/btnToggleReconcile"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:paddingVertical="4dp"
+                        android:text="Показати звірку балансу ▼"
+                        android:textColor="@color/dark_green"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:id="@+id/layoutReconcileDetails"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/tvReconcileContent"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:lineSpacingExtra="3dp"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp" />
                     </LinearLayout>
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
 
+            <!-- 4. ФІНАНСОВИЙ АНАЛІЗ + 6 РОЗУМНИХ ІНСАЙТІВ -->
             <androidx.cardview.widget.CardView
-                android:id="@+id/cardExpensePie"
+                android:id="@+id/cardTrend"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
+                android:layout_marginTop="14dp"
                 android:visibility="gone"
                 app:cardBackgroundColor="@android:color/transparent"
-                app:cardCornerRadius="16dp"
+                app:cardCornerRadius="18dp"
                 app:cardElevation="0dp">
 
                 <LinearLayout
@@ -558,38 +889,111 @@
                     android:background="@drawable/bg_glossy_card"
                     android:orientation="vertical"
                     android:padding="16dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:id="@+id/ivTrendArrow"
+                            android:layout_width="34dp"
+                            android:layout_height="34dp"
+                            android:contentDescription="Тренд"
+                            android:src="@drawable/ic_arrow_up_flat" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Розумний аналіз"
+                                android:textColor="@color/text_primary"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvTrendText"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:lineSpacingExtra="2dp"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="13sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/layoutSmartInsights"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="vertical" />
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
+
+            <!-- 5. КРУГОВА ДІАГРАМА ВИТРАТ -->
+            <androidx.cardview.widget.CardView
+                android:id="@+id/cardExpensePie"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                app:cardBackgroundColor="@android:color/transparent"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_glossy_card"
+                    android:orientation="vertical"
+                    android:padding="18dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Витрати за категоріями"
                         android:textColor="@color/text_primary"
-                        android:textSize="18sp"
+                        android:textSize="16sp"
                         android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Тап — підсвітити сектор • «Чеки» — список операцій"
+                        android:textColor="@color/text_muted"
+                        android:textSize="11.5sp" />
 
                     <com.github.mikephil.charting.charts.PieChart
                         android:id="@+id/expensePieChart"
                         android:layout_width="match_parent"
-                        android:layout_height="270dp"
-                        android:layout_marginTop="12dp" />
+                        android:layout_height="240dp"
+                        android:layout_marginTop="10dp" />
 
                     <LinearLayout
                         android:id="@+id/layoutExpenseBreakdown"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="10dp"
                         android:orientation="vertical" />
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
 
+            <!-- 6. КРУГОВА ДІАГРАМА ДОХОДІВ -->
             <androidx.cardview.widget.CardView
                 android:id="@+id/cardIncomePie"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                android:visibility="gone"
+                android:layout_marginTop="14dp"
                 app:cardBackgroundColor="@android:color/transparent"
-                app:cardCornerRadius="16dp"
+                app:cardCornerRadius="18dp"
                 app:cardElevation="0dp">
 
                 <LinearLayout
@@ -597,37 +1001,47 @@
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_glossy_card"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:padding="18dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Доходи за категоріями"
                         android:textColor="@color/text_primary"
-                        android:textSize="18sp"
+                        android:textSize="16sp"
                         android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Без урахування стартового запису «Баланс»"
+                        android:textColor="@color/text_muted"
+                        android:textSize="11.5sp" />
 
                     <com.github.mikephil.charting.charts.PieChart
                         android:id="@+id/incomePieChart"
                         android:layout_width="match_parent"
-                        android:layout_height="270dp"
-                        android:layout_marginTop="12dp" />
+                        android:layout_height="240dp"
+                        android:layout_marginTop="10dp" />
 
                     <LinearLayout
                         android:id="@+id/layoutIncomeBreakdown"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="10dp"
                         android:orientation="vertical" />
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
 
+            <!-- 7. ДИНАМІКА ДОХОДІВ, ВИТРАТ ТА БАЛАНСУ -->
             <androidx.cardview.widget.CardView
+                android:id="@+id/cardCashflow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
+                android:layout_marginTop="14dp"
                 app:cardBackgroundColor="@android:color/transparent"
-                app:cardCornerRadius="16dp"
+                app:cardCornerRadius="18dp"
                 app:cardElevation="0dp">
 
                 <LinearLayout
@@ -635,39 +1049,86 @@
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_glossy_card"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:padding="18dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Динаміка по днях"
+                        android:text="Динаміка доходів, витрат і балансу"
                         android:textColor="@color/text_primary"
-                        android:textSize="18sp"
+                        android:textSize="16sp"
                         android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/btnCashflowDay"
+                            style="@style/GlossyButton"
+                            android:layout_width="0dp"
+                            android:layout_height="38dp"
+                            android:layout_marginEnd="4dp"
+                            android:layout_weight="1"
+                            android:minHeight="0dp"
+                            android:paddingHorizontal="6dp"
+                            android:text="Дні"
+                            android:textSize="12sp" />
+
+                        <Button
+                            android:id="@+id/btnCashflowWeek"
+                            style="@style/GlossyOutlineButton"
+                            android:layout_width="0dp"
+                            android:layout_height="38dp"
+                            android:layout_marginHorizontal="4dp"
+                            android:layout_weight="1"
+                            android:minHeight="0dp"
+                            android:paddingHorizontal="6dp"
+                            android:text="Тижні"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp" />
+
+                        <Button
+                            android:id="@+id/btnCashflowMonth"
+                            style="@style/GlossyOutlineButton"
+                            android:layout_width="0dp"
+                            android:layout_height="38dp"
+                            android:layout_marginStart="4dp"
+                            android:layout_weight="1"
+                            android:minHeight="0dp"
+                            android:paddingHorizontal="6dp"
+                            android:text="Місяці"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp" />
+                    </LinearLayout>
 
                     <TextView
                         android:id="@+id/tvSelectedDayInfo"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="Натисніть на стовпчик для деталей"
+                        android:layout_marginTop="8dp"
+                        android:text="Натисніть на стовпчик або точку для деталей"
                         android:textColor="@color/text_secondary"
-                        android:textSize="13sp" />
+                        android:textSize="12.5sp" />
 
-                    <com.github.mikephil.charting.charts.BarChart
-                        android:id="@+id/barChart"
+                    <com.github.mikephil.charting.charts.CombinedChart
+                        android:id="@+id/cashflowChart"
                         android:layout_width="match_parent"
-                        android:layout_height="280dp"
-                        android:layout_marginTop="12dp" />
+                        android:layout_height="270dp"
+                        android:layout_marginTop="10dp" />
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
 
+            <!-- 8. МАГАЗИНИ, ЗАКЛАДИ ТА ПОШУК ЗА КЛЮЧОВИМ СЛОВОМ -->
             <androidx.cardview.widget.CardView
+                android:id="@+id/cardMerchants"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
+                android:layout_marginTop="14dp"
                 app:cardBackgroundColor="@android:color/transparent"
-                app:cardCornerRadius="16dp"
+                app:cardCornerRadius="18dp"
                 app:cardElevation="0dp">
 
                 <LinearLayout
@@ -675,7 +1136,224 @@
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_glossy_card"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:padding="18dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Магазини та аналіз коментарів"
+                        android:textColor="@color/text_primary"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/btnModeMerchants"
+                            style="@style/GlossyButton"
+                            android:layout_width="0dp"
+                            android:layout_height="38dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:minHeight="0dp"
+                            android:paddingHorizontal="8dp"
+                            android:text="Заклади"
+                            android:textSize="12sp" />
+
+                        <Button
+                            android:id="@+id/btnModeKeywords"
+                            style="@style/GlossyOutlineButton"
+                            android:layout_width="0dp"
+                            android:layout_height="38dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:minHeight="0dp"
+                            android:paddingHorizontal="8dp"
+                            android:text="Ключові слова"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvMerchantChartTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="Топ-10 закладів за витратами"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12.5sp" />
+
+                    <com.github.mikephil.charting.charts.HorizontalBarChart
+                        android:id="@+id/topMerchantsChart"
+                        android:layout_width="match_parent"
+                        android:layout_height="260dp"
+                        android:layout_marginTop="8dp" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginVertical="12dp"
+                        android:background="@color/divider_color" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Пошук за словом у коментарях"
+                        android:textColor="@color/text_primary"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <EditText
+                        android:id="@+id/etKeywordLookup"
+                        android:layout_width="match_parent"
+                        android:layout_height="42dp"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_glossy_outline"
+                        android:hint="Наприклад: американо, велмарт, хотдог..."
+                        android:imeOptions="actionSearch"
+                        android:importantForAutofill="no"
+                        android:inputType="text"
+                        android:maxLines="1"
+                        android:paddingHorizontal="12dp"
+                        android:textColor="@color/text_primary"
+                        android:textColorHint="@color/text_muted"
+                        android:textSize="13.5sp" />
+
+                    <HorizontalScrollView
+                        android:id="@+id/hsvQuickKeywords"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:scrollbars="none">
+
+                        <LinearLayout
+                            android:id="@+id/layoutQuickKeywordChips"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal" />
+                    </HorizontalScrollView>
+
+                    <LinearLayout
+                        android:id="@+id/layoutKeywordResult"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="vertical" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginVertical="12dp"
+                        android:background="@color/divider_color" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Рейтинг (Топ-15, тап — показати чеки)"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:id="@+id/layoutMerchantList"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:orientation="vertical" />
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
+
+            <!-- 9. ЧАСОВІ ПАТЕРНИ (ДНІ ТИЖНЯ + ГОДИНИ) -->
+            <androidx.cardview.widget.CardView
+                android:id="@+id/cardTimePatterns"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                app:cardBackgroundColor="@android:color/transparent"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_glossy_card"
+                    android:orientation="vertical"
+                    android:padding="18dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Витрати та доходи за днями тижня"
+                        android:textColor="@color/text_primary"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvSelectedWeekdayInfo"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="Натисніть на день тижня для деталей"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12.5sp" />
+
+                    <com.github.mikephil.charting.charts.BarChart
+                        android:id="@+id/weekdayChart"
+                        android:layout_width="match_parent"
+                        android:layout_height="220dp"
+                        android:layout_marginTop="8dp" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginVertical="14dp"
+                        android:background="@color/divider_color" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Активність витрат за годинами доби"
+                        android:textColor="@color/text_primary"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvSelectedHourInfo"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="Натисніть на точку графіка для деталей"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12.5sp" />
+
+                    <com.github.mikephil.charting.charts.LineChart
+                        android:id="@+id/hourlyChart"
+                        android:layout_width="match_parent"
+                        android:layout_height="220dp"
+                        android:layout_marginTop="8dp" />
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
+
+            <!-- 10. РІЧНИЙ ГРАФІК ПО МІСЯЦЯХ -->
+            <androidx.cardview.widget.CardView
+                android:id="@+id/cardYearly"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                app:cardBackgroundColor="@android:color/transparent"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_glossy_card"
+                    android:orientation="vertical"
+                    android:padding="18dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -689,7 +1367,7 @@
                             android:layout_weight="1"
                             android:text="Рух коштів за рік"
                             android:textColor="@color/text_primary"
-                            android:textSize="18sp"
+                            android:textSize="16sp"
                             android:textStyle="bold" />
 
                         <TextView
@@ -731,6 +1409,15 @@
                         android:text="Натисніть на місяць для перегляду сум"
                         android:textColor="@color/text_secondary"
                         android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/tvYearlyNote"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:textColor="@color/text_muted"
+                        android:textSize="11sp"
+                        android:visibility="gone" />
 
                     <com.github.mikephil.charting.charts.BarChart
                         android:id="@+id/yearlyBarChart"
