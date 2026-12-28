@@ -61,6 +61,8 @@ class MainActivity : BaseNetworkActivity() {
     private lateinit var tvBalanceVideo: android.view.TextureView
     private lateinit var snowfallView: SnowfallView
     private var balanceMediaPlayer: android.media.MediaPlayer? = null
+    private var balanceVideoWidth: Int = 0
+    private var balanceVideoHeight: Int = 0
     private lateinit var tvUsdRate: TextView
     private lateinit var tvEurRate: TextView
     private var currentUsdRate: Double = 0.0
@@ -417,10 +419,9 @@ class MainActivity : BaseNetworkActivity() {
                             setVolume(0f, 0f)
                             setOnVideoSizeChangedListener { _, w, h ->
                                 if (w > 0 && h > 0) {
-                                    val params =
-                                        tvBalanceVideo.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
-                                    params.dimensionRatio = "$w:$h"
-                                    tvBalanceVideo.layoutParams = params
+                                    balanceVideoWidth = w
+                                    balanceVideoHeight = h
+                                    updateBalanceVideoScale()
                                 }
                             }
                             setOnPreparedListener { mp ->
@@ -438,6 +439,7 @@ class MainActivity : BaseNetworkActivity() {
                     width: Int,
                     height: Int
                 ) {
+                    updateBalanceVideoScale()
                 }
 
                 override fun onSurfaceTextureDestroyed(surface: android.graphics.SurfaceTexture): Boolean {
@@ -448,6 +450,21 @@ class MainActivity : BaseNetworkActivity() {
 
                 override fun onSurfaceTextureUpdated(surface: android.graphics.SurfaceTexture) {}
             }
+    }
+
+    private fun updateBalanceVideoScale() {
+        val viewW = tvBalanceVideo.width.toFloat()
+        val viewH = tvBalanceVideo.height.toFloat()
+        if (viewW <= 0f || viewH <= 0f || balanceVideoWidth <= 0 || balanceVideoHeight <= 0) return
+
+        val scaleX = viewW / balanceVideoWidth.toFloat()
+        val scaleY = viewH / balanceVideoHeight.toFloat()
+        val maxScale = maxOf(scaleX, scaleY)
+
+        val matrix = android.graphics.Matrix().apply {
+            setScale(maxScale / scaleX, maxScale / scaleY, viewW / 2f, viewH / 2f)
+        }
+        tvBalanceVideo.setTransform(matrix)
     }
 
     private fun loadCurrencyRates() {

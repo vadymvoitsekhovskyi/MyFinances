@@ -42,8 +42,7 @@
                 <FrameLayout
                     android:id="@+id/layoutNotificationsBtn"
                     android:layout_width="46dp"
-                    android:layout_height="46dp"
-                    android:layout_marginEnd="10dp">
+                    android:layout_height="46dp" >
 
                     <ImageButton
                         android:id="@+id/btnNotifications"
@@ -68,37 +67,6 @@
                         android:background="@drawable/bg_unread_badge"
                         android:visibility="gone" />
                 </FrameLayout>
-
-                <androidx.cardview.widget.CardView
-                    android:id="@+id/cvProfile"
-                    android:layout_width="50dp"
-                    android:layout_height="50dp"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?android:attr/selectableItemBackground"
-                    app:cardBackgroundColor="@color/dark_green"
-                    app:cardCornerRadius="200dp"
-                    app:cardElevation="0dp"
-                    app:cardPreventCornerOverlap="false">
-
-                    <TextView
-                        android:id="@+id/tvProfileLetter"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:gravity="center"
-                        android:text="U"
-                        android:textColor="#FFFFFF"
-                        android:textSize="22sp"
-                        android:textStyle="bold" />
-
-                    <ImageView
-                        android:id="@+id/ivProfile"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:scaleType="centerCrop"
-                        android:visibility="gone" />
-
-                </androidx.cardview.widget.CardView>
             </LinearLayout>
 
             <LinearLayout
@@ -167,7 +135,6 @@
                     android:layout_width="0dp"
                     android:layout_height="0dp"
                     app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintDimensionRatio="16:9"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent" />
@@ -177,7 +144,8 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="24dp"
+                    android:paddingHorizontal="24dp"
+                    android:paddingVertical="40dp"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
@@ -187,7 +155,7 @@
                         android:id="@+id/layoutCurrencyRates"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="18dp"
+                        android:layout_marginBottom="10dp"
                         android:background="@drawable/bg_card_text_blur"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
@@ -564,13 +532,13 @@
 
             <ImageButton
                 android:id="@+id/btnHome"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:layout_marginStart="12dp"
+                android:layout_width="25dp"
+                android:layout_height="25dp"
+                android:layout_marginStart="8dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Головна"
                 android:elevation="0dp"
-                android:padding="5dp"
+                android:padding="0dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_home"
                 android:stateListAnimator="@null"
@@ -583,12 +551,12 @@
 
             <ImageButton
                 android:id="@+id/btnStatistics"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="25dp"
+                android:layout_height="25dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Аналітика"
                 android:elevation="0dp"
-                android:padding="5dp"
+                android:padding="0dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_statistics"
                 android:stateListAnimator="@null"
@@ -601,17 +569,53 @@
 
             <ImageButton
                 android:id="@+id/btnAddTransaction"
-                android:layout_width="45dp"
-                android:layout_height="45dp"
-                android:layout_marginEnd="12dp"
+                android:layout_width="25dp"
+                android:layout_height="25dp"
                 android:background="@drawable/bg_add_button"
                 android:contentDescription="Додати транзакцію"
                 android:elevation="0dp"
-                android:padding="9dp"
+                android:padding="0dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_plus_thin"
                 android:stateListAnimator="@null"
                 app:tint="#FFFFFF" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <androidx.cardview.widget.CardView
+                android:id="@+id/cvProfile"
+                android:layout_width="25dp"
+                android:layout_height="25dp"
+                android:layout_marginEnd="8dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?android:attr/selectableItemBackground"
+                app:cardBackgroundColor="@color/dark_green"
+                app:cardCornerRadius="200dp"
+                app:cardElevation="0dp"
+                app:cardPreventCornerOverlap="false">
+
+                <TextView
+                    android:id="@+id/tvProfileLetter"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:text="U"
+                    android:textColor="#FFFFFF"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:id="@+id/ivProfile"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="centerCrop"
+                    android:visibility="gone" />
+
+            </androidx.cardview.widget.CardView>
         </LinearLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>
